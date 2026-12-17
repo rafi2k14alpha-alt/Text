@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#060913">
+<title>CodeForge Studio PRO</title>
+<style>
+:root{--bg:#060913;--glass:rgba(15,23,42,.74);--el:#182235;--bd:rgba(255,255,255,.09);--ac:#38bdf8;--em:#10b981;--pu:#818cf8;--warn:#f59e0b;--red:#ef4444;--txt:#f8fafc;--mut:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 10% 0%,#172554 0%,#060913 48%,#030611 100%);color:var(--txt);min-height:100vh;padding:12px 10px 44px}
+.app{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:4px 2px}
+.brand{display:flex;align-items:center;gap:10px}
+.orb{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#6366f1 55%,#10b981);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:0 6px 20px rgba(56,189,248,.3)}
+.brand h1{font-size:1.12rem;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+.pro{font-size:.65rem;padding:2px 7px;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#10b981);color:#04101d;font-weight:800}
+.brand small{color:var(--mut);font-size:.73rem;display:block}
+.pill{background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--bd);padding:6px 12px;border-radius:999px;font-size:.76rem;color:#cbd5e1;display:flex;gap:10px}
+.pill b{color:var(--ac)}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--glass);backdrop-filter:blur(14px);padding:6px;border-radius:14px;border:1px solid var(--bd)}
+.ntab{padding:10px 8px;border:none;border-radius:10px;background:transparent;color:var(--mut);font-size:.82rem;font-weight:700;cursor:pointer;transition:.2s}
+.ntab.on{background:linear-gradient(135deg,rgba(56,189,248,.22),rgba(16,185,129,.2));color:#fff;border:1px solid rgba(56,189,248,.45);box-shadow:0 4px 14px rgba(14,165,233,.15)}
+.card{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--bd);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:11px;box-shadow:0 12px 32px rgba(0,0,0,.38)}
+.pane{display:none;flex-direction:column;gap:11px}
+.pane.on{display:flex;animation:fi .18s ease}
+@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.langs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.lbtn{padding:8px 6px;border:1px solid var(--bd);border-radius:10px;background:var(--el);color:var(--mut);font-size:.8rem;font-weight:700;cursor:pointer;transition:.15s}
+.lbtn.on{background:rgba(56,189,248,.18);border-color:var(--ac);color:var(--ac)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:760px){.split{grid-template-columns:1fr}}
+.ed-box{position:relative;border:1px solid var(--bd);border-radius:12px;background:#080c17;overflow:hidden}
+.ed-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(255,255,255,.03);border-bottom:1px solid var(--bd);font-size:.73rem;color:var(--mut)}
+textarea,input,select{width:100%;background:#080c17;color:var(--txt);border:1px solid var(--bd);border-radius:10px;padding:10px;font-size:.86rem;outline:none}
+.ed-box textarea{border:none;border-radius:0;min-height:270px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.5;resize:vertical}
+input:focus,select:focus{border-color:var(--ac)}
+.btn{padding:8px 12px;border:1px solid var(--bd);border-radius:9px;background:var(--el);color:var(--txt);font-size:.79rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.btn:active{transform:scale(.97)}
+.btn-g{background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;box-shadow:0 4px 14px rgba(16,185,129,.25)}
+.btn-b{background:linear-gradient(135deg,#0ea5e9,#2563eb);border:none;color:#fff}
+.btn-w{background:rgba(245,158,11,.16);border-color:rgba(245,158,11,.45);color:#fcd34d}
+.btn-r{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.pv-wrap{border:1px solid var(--bd);border-radius:12px;background:#080c17;min-height:302px;display:flex;flex-direction:column;overflow:hidden}
+.pv-body{flex:1;padding:10px;overflow:auto;display:flex;justify-content:center;align-items:flex-start}
+iframe.live{width:100%;height:268px;border:none;border-radius:8px;background:#fff}
+.phone{width:280px;min-height:430px;background:#0f172a;border:3px solid #334155;border-radius:26px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.notch{width:84px;height:14px;background:#020617;border-radius:0 0 10px 10px;margin:-10px auto 4px}
+.pscreen{flex:1;background:#111827;border-radius:14px;padding:10px;overflow:auto;color:#f8fafc;font-size:.82rem}
+.term{width:100%;min-height:245px;font-family:monospace;font-size:.8rem;line-height:1.5;color:#a7f3d0;white-space:pre-wrap;word-break:break-word}
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px;max-height:360px;overflow:auto;padding-right:2px}
+.pitem{background:#090d18;border:1px solid var(--bd);border-radius:11px;padding:9px 10px;display:flex;gap:8px;align-items:flex-start;cursor:pointer;transition:.15s}
+.pitem.sel{border-color:var(--em);background:rgba(16,185,129,.09)}
+.pitem input{width:16px;height:16px;margin-top:2px;accent-color:var(--em)}
+.pitem b{font-size:.8rem;display:block;color:#f1f5f9}
+.pitem small{font-size:.69rem;color:var(--mut);display:block;line-height:1.3}
+.tag{display:inline-block;font-size:.62rem;padding:1px 6px;border-radius:999px;background:rgba(56,189,248,.15);color:var(--ac);margin-top:3px}
+.tag.adb{background:rgba(245,158,11,.18);color:#fbbf24}
+.adb-box{background:#080c17;border:1px dashed rgba(245,158,11,.45);border-radius:10px;padding:10px;font-family:monospace;font-size:.75rem;color:#fde68a;white-space:pre-wrap;word-break:break-all}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(70px);background:#0f172a;border:1px solid var(--em);color:#fff;padding:9px 18px;border-radius:999px;font-size:.82rem;font-weight:600;opacity:0;transition:.25s;z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.lbl{font-size:.75rem;color:var(--mut);margin-bottom:4px;display:block;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <div class="brand">
+      <div class="orb">CF</div>
+      <div>
+        <h1>CodeForge Studio <span class="pro">PRO</span></h1>
+        <small>HTML · XML · Java · Python প্রিভিউ ও APK কনভার্টার</small>
+      </div>
+    </div>
+    <div class="pill" id="stats"><span>Lines: <b>0</b></span><span>Chars: <b>0</b></span></div>
+  </header>
+
+  <nav class="nav">
+    <button class="ntab on" onclick="goTab(0)">&lt;/&gt; কোড ও প্রিভিউ</button>
+    <button class="ntab" onclick="goTab(1)">🛡️ পারমিশন (<span id="pCnt">0</span>)</button>
+    <button class="ntab" onclick="goTab(2)">📦 APK কনভার্টার</button>
+  </nav>
+
+  <!-- TAB 1: EDITOR & PREVIEW -->
+  <section class="pane on" id="tab0">
+    <div class="card">
+      <div class="langs">
+        <button class="lbtn on" data-l="html" onclick="setLang('html')">HTML</button>
+        <button class="lbtn" data-l="xml" onclick="setLang('xml')">Android XML</button>
+        <button class="lbtn" data-l="java" onclick="setLang('java')">Java</button>
+        <button class="lbtn" data-l="python" onclick="setLang('python')">Python</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-g" onclick="runPreview()">▶ রান / প্রিভিউ</button>
+        <button class="btn" onclick="loadSample()">✨ ডেমো কোড</button>
+        <button class="btn" onclick="pasteEd()">📋 পেস্ট</button>
+        <button class="btn" onclick="copyTxt(ed.value)">📄 কপি</button>
+        <button class="btn" onclick="document.getElementById('fIn').click()">📂 ফাইল</button>
+        <button class="btn btn-r" onclick="ed.value='';syncCode()">🗑️ ক্লিয়ার</button>
+        <input type="file" id="fIn" style="display:none" accept=".html,.htm,.xml,.java,.py,.txt">
+      </div>
+      <div class="split">
+        <div class="ed-box">
+          <div class="ed-bar"><span id="edTitle">index.html</span><span id="edHint">HTML + CSS + JS</span></div>
+          <textarea id="ed" spellcheck="false" placeholder="এখানে আপনার কোড পেস্ট করুন..."></textarea>
+        </div>
+        <div class="pv-wrap">
+          <div class="ed-bar">
+            <span id="pvTitle">লাইভ প্রিভিউ</span>
+            <button class="btn" style="padding:3px 8px;font-size:.7rem" id="mobBtn" onclick="toggleMob()">📱 মোবাইল</button>
+          </div>
+          <div class="pv-body" id="pvBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PERMISSIONS -->
+  <section class="pane" id="tab1">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <b style="font-size:.95rem">Android অ্যাপ পারমিশন ম্যানেজার</b>
+          <small style="color:var(--mut);display:block;font-size:.74rem">যেই পারমিশনগুলোতে টিক দেবেন, APK-তে অটো যুক্ত হবে</small>
+        </div>
+        <div class="row">
+          <button class="btn btn-b" onclick="preset('power')">⚡ সুপার সেট</button>
+          <button class="btn btn-r" onclick="preset('none')">সব মুছুন</button>
+        </div>
+      </div>
+      <input type="text" id="pSearch" placeholder="পারমিশন খুঁজুন (যেমন: keyboard, launcher, file, adb, camera)..." oninput="renderPerms()">
+      <div class="perm-grid" id="pGrid"></div>
+      <div>
+        <div class="row" style="justify-content:space-between;margin-bottom:5px">
+          <span class="lbl" style="margin:0">ADB গ্রান্ট কমান্ড (ADB পারমিশন সিলেক্ট করলে ব্যবহার করুন):</span>
+          <button class="btn" style="padding:4px 9px;font-size:.72rem" onclick="copyTxt(document.getElementById('adbOut').textContent)">কমান্ড কপি</button>
+        </div>
+        <div class="adb-box" id="adbOut">কোনো ADB পারমিশন সিলেক্ট করা হয়নি।</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: APK BUILDER -->
+  <section class="pane" id="tab2">
+    <div class="card">
+      <div class="split">
+        <div><label class="lbl">অ্যাপের নাম (App Name)</label><input type="text" id="appName" value="MyCustomApp"></div>
+        <div><label class="lbl">প্যাকেজ আইডি (Package ID)</label><input type="text" id="pkgName" value="com.codeforge.myapp"></div>
+      </div>
+      <div class="split">
+        <div>
+          <label class="lbl">কোন কোড দিয়ে APK বানাবেন?</label>
+          <select id="buildMode">
+            <option value="html">HTML কোড → WebView অ্যাপ (সবচেয়ে সহজ ও পারফেক্ট)</option>
+            <option value="native">Java + Android XML → নেটিভ Android অ্যাপ</option>
+            <option value="python">Python কোড → Python রানার অ্যাপ</option>
+          </select>
+        </div>
+        <div><label class="lbl">অ্যাপ ভার্সন (Version)</label><input type="text" id="appVer" value="1.0"></div>
+      </div>
+
+      <div class="card" style="background:#080c17;padding:10px">
+        <b style="font-size:.86rem;color:var(--ac)">☁️ সরাসরি এই অ্যাপ থেকেই GitHub-এ APK তৈরি করুন (ঐচ্ছিক)</b>
+        <div class="split">
+          <div><label class="lbl">GitHub Username</label><input type="text" id="ghUser" placeholder="যেমন: rafi2k14alpha-alt"></div>
+          <div><label class="lbl">Repository Name</label><input type="text" id="ghRepo" placeholder="যেমন: Text"></div>
+        </div>
+        <div><label class="lbl">GitHub Token (repo + workflow পারমিশনসহ)</label><input type="password" id="ghTok" placeholder="ghp_xxxxxxxxxxxx"></div>
+        <div class="row">
+          <button class="btn btn-g" onclick="cloudBuild()">🚀 Cloud Build APK শুরু করুন</button>
+          <button class="btn btn-b" onclick="checkBuild()">🔄 বিল্ড স্ট্যাটাস দেখুন</button>
+          <button class="btn" onclick="openReleases()">📥 Releases খুলুন</button>
+        </div>
+        <small id="ghStat" style="color:var(--mut);font-size:.76rem"></small>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-w" onclick="genAll('yml')">⚙️ build-apk.yml দেখুন</button>
+        <button class="btn" onclick="genAll('manifest')">📄 AndroidManifest.xml</button>
+        <button class="btn" onclick="genAll('java')">☕ MainActivity.java</button>
+        <button class="btn btn-g" onclick="copyTxt(outBox.value)">📋 আউটপুট কপি</button>
+        <button class="btn" onclick="dlOut()">💾 ফাইল ডাউনলোড</button>
+      </div>
+      <textarea id="outBox" style="min-height:210px" readonly placeholder="উপরের যেকোনো বাটনে চাপ দিলে সম্পূর্ণ ফাইল এখানে তৈরি হবে..."></textarea>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PERMS=[
+  {id:'keyboard',n:'Custom Keyboard',p:'BIND_INPUT_METHOD',c:'সিস্টেম',d:'ফোনের কাস্টম কিবোর্ড সার্ভিস যুক্ত করে'},
+  {id:'launcher',n:'Home Launcher',p:'CATEGORY_HOME',c:'সিস্টেম',d:'ডিফল্ট হোম স্ক্রিন লঞ্চার হওয়ার অপশন দেয়'},
+  {id:'allfiles',n:'All Files Access',p:'MANAGE_EXTERNAL_STORAGE',c:'স্টোরেজ',d:'ফোনের সব ফোল্ডার ও ফাইল পড়ার/লেখার অনুমতি'},
+  {id:'unknown',n:'Install Unknown Apps',p:'REQUEST_INSTALL_PACKAGES',c:'সিস্টেম',d:'নিজের অ্যাপ থেকে অন্য APK ইনস্টল করার অনুমতি'},
+  {id:'share',n:'Share Menu Receiver',p:'ACTION_SEND',c:'সিস্টেম',d:'অন্য অ্যাপ থেকে লেখা Share করে আনতে পারবেন'},
+  {id:'overlay',n:'Floating Window',p:'SYSTEM_ALERT_WINDOW',c:'সিস্টেম',d:'অন্য অ্যাপের ওপর ভাসমান উইন্ডো দেখাতে পারে'},
+  {id:'access',n:'Accessibility Service',p:'BIND_ACCESSIBILITY_SERVICE',c:'সিস্টেম',d:'অটোমেশন ও স্ক্রিন কন্ট্রোল সার্ভিস ডিক্লেয়ার'},
+  {id:'adb_sec',n:'ADB: Secure Settings',p:'android.permission.WRITE_SECURE_SETTINGS',c:'ADB',adb:1,d:'ADB দিয়ে সিস্টেম সেটিংস বদলানোর ক্ষমতা'},
+  {id:'adb_dump',n:'ADB: System Dump',p:'android.permission.DUMP',c:'ADB',adb:1,d:'ADB দিয়ে সিস্টেম ডাম্প স্টেট পড়া'},
+  {id:'adb_log',n:'ADB: Read Logs',p:'android.permission.READ_LOGS',c:'ADB',adb:1,d:'ADB দিয়ে সিস্টেমের লগ পড়া'},
+  {id:'usage',n:'Usage Stats',p:'android.permission.PACKAGE_USAGE_STATS',c:'ADB',adb:1,d:'কোন অ্যাপ কতক্ষণ চলছে তা দেখা'},
+  {id:'net',n:'Internet Access',p:'android.permission.INTERNET',c:'নেটওয়ার্ক',d:'ইন্টারনেট ও API ব্যবহার করা'},
+  {id:'cam',n:'Camera',p:'android.permission.CAMERA',c:'হার্ডওয়্যার',d:'ক্যামেরা ব্যবহার করা'},
+  {id:'mic',n:'Microphone',p:'android.permission.RECORD_AUDIO',c:'হার্ডওয়্যার',d:'অডিও রেকর্ড করা'},
+  {id:'loc',n:'GPS Location',p:'android.permission.ACCESS_FINE_LOCATION',c:'হার্ডওয়্যার',d:'সঠিক লোকেশন পাওয়া'},
+  {id:'notif',n:'Notifications',p:'android.permission.POST_NOTIFICATIONS',c:'সিস্টেম',d:'Android 13+ নোটিফিকেশন দেখানো'},
+  {id:'contacts',n:'Read Contacts',p:'android.permission.READ_CONTACTS',c:'ডেটা',d:'ফোনবুক কন্টাক্ট পড়া'},
+  {id:'bt',n:'Bluetooth Connect',p:'android.permission.BLUETOOTH_CONNECT',c:'হার্ডওয়্যার',d:'ব্লুটুথ ডিভাইসে কানেক্ট করা'},
+  {id:'boot',n:'Run on Boot',p:'android.permission.RECEIVE_BOOT_COMPLETED',c:'সিস্টেম',d:'ফোন চালু হলে অটো রান হওয়া'},
+  {id:'vib',n:'Vibrate & WakeLock',p:'android.permission.VIBRATE',c:'হার্ডওয়্যার',d:'ভাইব্রেশন ও স্ক্রিন জাগিয়ে রাখা'}
+];
+
+const SAMPLES={
+html:`<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:sans-serif;background:#0f172a;color:#fff;padding:20px;text-align:center}
+.card{background:#1e293b;padding:18px;border-radius:14px;border:1px solid #38bdf8}
+button{background:#10b981;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;margin:6px;cursor:pointer}</style></head>
+<body><div class="card"><h2>হ্যালো CodeForge! 🚀</h2><p>এটি লাইভ HTML প্রিভিউ ও APK রেডি।</p>
+<button onclick="document.getElementById('out').innerText='বাটন কাজ করছে! 🎉'">ক্লিক করুন</button>
+<p id="out" style="color:#38bdf8;margin-top:10px"></p></div></body></html>`,
+xml:`<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="#0F172A">
+  <TextView
+      android:text="স্বাগতম Android XML!"
+      android:textSize="20sp"
+      android:textStyle="bold"
+      android:textColor="#38BDF8"
+      android:padding="6dp"/>
+  <EditText
+      android:hint="এখানে কিছু লিখুন..."
+      android:padding="10dp"
+      android:textColor="#FFFFFF"/>
+  <Button
+      android:text="অ্যাপ চালু করুন"
+      android:background="#10B981"
+      android:textColor="#FFFFFF"
+      android:padding="10dp"/>
+  <Switch android:text="প্রিমিয়াম মোড চালু"/>
+  <ProgressBar android:progress="72"/>
+</LinearLayout>`,
+java:`package com.codeforge.myapp;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.widget.TextView;
+
+public class MainActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        TextView tv = new TextView(this);
+        tv.setText("হ্যালো বাংলা! এটি নেটিভ Java APK।");
+        tv.setTextSize(20f);
+        tv.setPadding(40, 120, 40, 40);
+        setContentView(tv);
+    }
+}`,
+python:`# Python কোড রান ও APK কনভার্টের জন্য রেডি
+name = "CodeForge PRO"
+nums = [10, 25, 40, 55]
+print("স্বাগতম,", name)
+print("মোট যোগফল:", sum(nums))
+for i in range(1, 4):
+    print(f"ধাপ {i}: সফলভাবে সম্পন্ন ✅")`
+};
+
+let lang='html', codes={...SAMPLES}, selPerms=new Set(['net','share','allfiles']), mobMode=false, outName='build-apk.yml', pyReady=null;
+const ed=document.getElementById('ed'), pvBody=document.getElementById('pvBody'), outBox=document.getElementById('outBox');
+
+// Restore saved gh settings
+['ghUser','ghRepo','appName','pkgName'].forEach(k=>{const v=localStorage.getItem('cf_'+k);if(v)document.getElementById(k).value=v;});
+
+function toast(m,c='#10b981'){const t=document.getElementById('toast');t.textContent=m;t.style.borderColor=c;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
+function goTab(i){document.querySelectorAll('.ntab').forEach((b,x)=>b.classList.toggle('on',x===i));document.querySelectorAll('.pane').forEach((p,x)=>p.classList.toggle('on',x===i));if(i===2)updateAdb();}
+function setLang(l){codes[lang]=ed.value;lang=l;document.querySelectorAll('.lbtn').forEach(b=>b.classList.toggle('on',b.dataset.l===l));ed.value=codes[l];const map={html:['index.html','HTML + CSS + JS'],xml:['activity_main.xml','Android Layout XML'],java:['MainActivity.java','Java / Android Activity'],python:['main.py','Python 3 Script']};document.getElementById('edTitle').textContent=map[l][0];document.getElementById('edHint').textContent=map[l][1];updateStats();runPreview();}
+function syncCode(){codes[lang]=ed.value;updateStats();}
+function updateStats(){const v=ed.value;document.getElementById('stats').innerHTML=`<span>Lines: <b>${v?v.split('\n').length:0}</b></span><span>Chars: <b>${v.length.toLocaleString()}</b></span>`;}
+function loadSample(){ed.value=SAMPLES[lang];syncCode();runPreview();toast('ডেমো কোড লোড হয়েছে!','#38bdf8');}
+function copyTxt(t){if(!t)return toast('কপি করার কিছু নেই!','#ef4444');navigator.clipboard?.writeText(t).then(()=>toast('কপি হয়েছে!')).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('কপি হয়েছে!');});}
+async function pasteEd(){try{const t=await navigator.clipboard.readText();if(t){ed.value=t;syncCode();runPreview();toast('পেস্ট হয়েছে!','#38bdf8');}}catch{ed.focus();toast('বক্সে চেপে ধরে Paste করুন','#f59e0b');}}
+document.getElementById('fIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;ed.value=await f.text();syncCode();runPreview();toast(f.name+' লোড হয়েছে!','#38bdf8');e.target.value='';};
+function toggleMob(){mobMode=!mobMode;document.getElementById('mobBtn').textContent=mobMode?'🖥️ ফুল':'📱 মোবাইল';runPreview();}
+
+function androidColor(c){if(!c)return'';c=c.trim();if(/^#[0-9a-f]{8}$/i.test(c))return'#'+c.slice(3)+c.slice(1,3);return c;}
+
+function renderXmlNode(el){
+  const tag=el.tagName, g=a=>el.getAttribute('android:'+a)||el.getAttribute(a)||'';
+  const txt=g('text'), hint=g('hint'), bg=androidColor(g('background')||g('backgroundTint')), tc=androidColor(g('textColor')), pad=g('padding');
+  const d=document.createElement(tag==='Button'?'button':tag==='EditText'?'input':tag==='Switch'||tag==='CheckBox'?'label':'div');
+  if(tag==='Button'){d.textContent=txt||'Button';d.style.cssText=`padding:8px 12px;border:none;border-radius:8px;background:${bg||'#0ea5e9'};color:${tc||'#fff'};font-weight:700;cursor:pointer;margin:4px 0;width:100%`;d.onclick=()=>toast('Preview: '+d.textContent,'#38bdf8');return d;}
+  if(tag==='EditText'){d.placeholder=hint||txt||'Input...';d.value=hint?'':txt;d.style.cssText=`width:100%;padding:8px;border:1px solid #334155;border-radius:8px;background:${bg||'#090d16'};color:${tc||'#fff'};margin:4px 0`;return d;}
+  if(tag==='Switch'||tag==='CheckBox'){d.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.82rem';d.innerHTML=`<input type="checkbox" style="width:16px;height:16px"> <span>${txt||tag}</span>`;return d;}
+  if(tag==='ProgressBar'){const p=parseInt(g('progress')||'55',10);d.style.cssText='width:100%;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin:6px 0';d.innerHTML=`<div style="width:${p}%;height:100%;background:linear-gradient(90deg,#38bdf8,#10b981)"></div>`;return d;}
+  if(tag==='ImageView'){d.style.cssText='width:100%;height:68px;background:#1e293b;border:1px dashed #475569;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;margin:4px 0';d.textContent='🖼️ ImageView';return d;}
+  if(tag==='TextView'){d.textContent=txt||'TextView';d.style.cssText=`color:${tc||'#f8fafc'};font-size:${(g('textSize')||'14sp').replace('sp','px').replace('dp','px')};font-weight:${g('textStyle').includes('bold')?'700':'400'};padding:${pad.replace('dp','px')||'2px 0'};background:${bg||'transparent'}`;return d;}
+  d.style.cssText=`display:flex;flex-direction:${g('orientation')==='horizontal'?'row':'column'};gap:4px;padding:${pad.replace('dp','px')||'4px'};background:${bg||'transparent'};border-radius:10px`;
+  Array.from(el.children).forEach(ch=>d.appendChild(renderXmlNode(ch)));
+  return d;
+}
+
+async function runPreview(){
+  const code=ed.value;pvBody.innerHTML='';
+  if(lang==='html'){
+    const f=document.createElement('iframe');f.className='live';
+    if(mobMode)f.style.width='320px';
+    f.sandbox='allow-scripts allow-modals';
+    f.srcdoc=code;pvBody.appendChild(f);
+  }else if(lang==='xml'){
+    const doc=new DOMParser().parseFromString(code,'text/xml'), err=doc.querySelector('parsererror');
+    if(err){pvBody.innerHTML=`<div class="term" style="color:#fca5a5">❌ XML ভুল আছে:\n${err.textContent}</div>`;return;}
+    const ph=document.createElement('div');ph.className='phone';
+    ph.innerHTML='<div class="notch"></div><div class="pscreen"></div>';
+    ph.querySelector('.pscreen').appendChild(renderXmlNode(doc.documentElement));
+    pvBody.appendChild(ph);
+  }else if(lang==='java'){
+    const out=document.createElement('div');out.className='term';
+    let b=0,p=0;for(const ch of code){if(ch==='{')b++;if(ch==='}')b--;if(ch==='(')p++;if(ch===')')p--;}
+    const pkg=(code.match(/package\s+([\w.]+);/)||[])[1]||'নেই';
+    const cls=(code.match(/class\s+(\w+)/)||[])[1]||'খুঁজে পাওয়া যায়নি';
+    const mths=[...code.matchAll(/(?:public|protected|private)\s+[\w<>\[\]]+\s+(\w+)\s*\(/g)].map(m=>m[1]);
+    out.style.color=(b===0&&p===0)?'#a7f3d0':'#fca5a5';
+    out.textContent=`☕ Java কোড বিশ্লেষণ:\n• Class: ${cls}\n• Package: ${pkg}\n• Methods: ${mths.join(', ')||'নেই'}\n• Curly Braces {}: ${b===0?'সঠিক ✅':'অসম ('+b+') ❌'}\n• Parentheses (): ${p===0?'সঠিক ✅':'অসম ('+p+') ❌'}\n\nটিপস: APK বিল্ডার ট্যাবে গিয়ে "Java + XML" সিলেক্ট করলে এটি সরাসরি কম্পাইল হয়ে APK হবে।`;
+    pvBody.appendChild(out);
+  }else if(lang==='python'){
+    const out=document.createElement('div');out.className='term';out.textContent='🐍 Python ইঞ্জিন চালু হচ্ছে (প্রথমবার ৫-১০ সেকেন্ড লাগবে)...';pvBody.appendChild(out);
+    try{
+      if(!pyReady){
+        await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+        pyReady=await loadPyodide();
+      }
+      let logs='';
+      pyReady.setStdout({batched:s=>{logs+=s+'\n';}});
+      pyReady.setStderr({batched:s=>{logs+='ERR: '+s+'\n';}});
+      await pyReady.runPythonAsync(code);
+      out.textContent='🐍 Python আউটপুট:\n\n'+(logs||'(কোনো print আউটপুট নেই)');
+    }catch(e){
+      out.style.color='#fca5a5';
+      out.textContent='❌ Python চালাতে ইন্টারনেট সংযোগ প্রয়োজন বা কোডে এরর রয়েছে:\n'+e.message;
+    }
+  }
+}
+
+function renderPerms(){
+  const q=document.getElementById('pSearch').value.toLowerCase(), g=document.getElementById('pGrid');g.innerHTML='';
+  PERMS.filter(x=>(x.n+x.p+x.c+x.d).toLowerCase().includes(q)).forEach(x=>{
+    const on=selPerms.has(x.id), d=document.createElement('label');
+    d.className='pitem'+(on?' sel':'');
+    d.innerHTML=`<input type="checkbox" ${on?'checked':''}><div><b>${x.n}</b><small>${x.d}</small><span class="tag ${x.adb?'adb':''}">${x.c}: ${x.p.split('.').pop()}</span></div>`;
+    d.querySelector('input').onchange=e=>{e.target.checked?selPerms.add(x.id):selPerms.delete(x.id);d.classList.toggle('sel',e.target.checked);updateAdb();};
+    g.appendChild(d);
+  });
+  updateAdb();
+}
+function preset(t){selPerms=t==='power'?new Set(PERMS.map(x=>x.id)):new Set();renderPerms();}
+function updateAdb(){
+  document.getElementById('pCnt').textContent=selPerms.size;
+  const pkg=(document.getElementById('pkgName').value||'com.codeforge.myapp').trim();
+  const cmds=[];
+  PERMS.filter(x=>x.adb&&selPerms.has(x.id)).forEach(x=>{
+    if(x.id==='usage')cmds.push(`adb shell appops set ${pkg} GET_USAGE_STATS allow`);
+    else cmds.push(`adb shell pm grant ${pkg} ${x.p}`);
+  });
+  document.getElementById('adbOut').textContent=cmds.length?cmds.join('\n'):'কোনো ADB পারমিশন সিলেক্ট করা হয়নি।';
+}
+
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+function buildSources(){
+  const app=(document.getElementById('appName').value||'MyCustomApp').trim();
+  const pkg=(document.getElementById('pkgName').value||'com.codeforge.myapp').trim().replace(/[^a-zA-Z0-9_.]/g,'')||'com.codeforge.myapp';
+  const ver=(document.getElementById('appVer').value||'1.0').trim();
+  const mode=document.getElementById('buildMode').value;
+  let permsXml='';
+  PERMS.forEach(x=>{if(!selPerms.has(x.id))return;
+    if(x.id==='allfiles')permsXml+=`    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>\n`;
+    else if(x.id==='unknown')permsXml+=`    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n`;
+    else if(x.id==='overlay')permsXml+=`    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>\n`;
+    else if(!['keyboard','launcher','share','access'].includes(x.id))permsXml+=`    <uses-permission android:name="${x.p}"/>\n`;
+  });
+  let filters=`<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>`;
+  if(selPerms.has('launcher'))filters+=`<category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/>`;
+  filters+=`</intent-filter>`;
+  if(selPerms.has('share'))filters+=`\n            <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/*"/></intent-filter>`;
+  let extraSvc='';
+  if(selPerms.has('keyboard'))extraSvc+=`\n        <service android:name=".CustomKeyboardService" android:label="${app} Keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true"><intent-filter><action android:name="android.view.InputMethod"/></intent-filter><meta-data android:name="android.view.im" android:resource="@xml/method"/></service>`;
+  if(selPerms.has('access'))extraSvc+=`\n        <service android:name=".AutoAccessService" android:label="${app} Accessibility" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter></service>`;
+
+  const manifest=`<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="${pkg}" android:versionCode="1" android:versionName="${ver}">
+${permsXml}    <application android:label="${app}" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:windowSoftInputMode="adjustResize">
+            ${filters}
+        </activity>${extraSvc}
+    </application>
+</manifest>`;
+
+  let javaCode='';
+  if(mode==='native'){
+    let raw=codes.java||SAMPLES.java;
+    raw=raw.replace(/androidx\.appcompat\.app\.AppCompatActivity/g,'android.app.Activity').replace(/extends\s+AppCompatActivity/g,'extends Activity');
+    if(/package\s+[\w.]+;/.test(raw))javaCode=raw.replace(/package\s+[\w.]+;/,`package ${pkg};`);
+    else javaCode=`package ${pkg};\n`+raw;
+  }else{
+    javaCode=`package ${pkg};
+import android.app.Activity;import android.content.*;import android.net.Uri;import android.os.Bundle;import android.provider.Settings;import android.webkit.*;
+public class MainActivity extends Activity{
+  private WebView wv;private String pending="";
+  @Override protected void onCreate(Bundle b){
+    super.onCreate(b);getWindow().setStatusBarColor(0xFF060913);
+    wv=new WebView(this);WebSettings s=wv.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);
+    wv.addJavascriptInterface(new Bridge(),"AndroidBridge");
+    wv.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView v,String u){if(!pending.isEmpty())wv.evaluateJavascript("if(window.onSharedText)onSharedText("+JSONObject.quote(pending)+");",null);}});
+    setContentView(wv);handleShare(getIntent());wv.loadUrl("file:///android_asset/index.html");
+  }
+  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);handleShare(i);if(!pending.isEmpty())wv.evaluateJavascript("if(window.onSharedText)onSharedText("+JSONObject.quote(pending)+");",null);}
+  private void handleShare(Intent i){if(i!=null&&Intent.ACTION_SEND.equals(i.getAction())){String t=i.getStringExtra(Intent.EXTRA_TEXT);if(t!=null)pending=t;}}
+  public class Bridge{
+    @JavascriptInterface public String getShared(){String t=pending;pending="";return t;}
+    @JavascriptInterface public void copy(String t){ClipboardManager c=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(ClipData.newPlainText("${app}",t));}
+    @JavascriptInterface public void openSettings(String k){
+      try{
+        Intent i=new Intent(Settings.ACTION_SETTINGS);
+        if("allfiles".equals(k))i=new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName()));
+        else if("unknown".equals(k))i=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName()));
+        else if("keyboard".equals(k))i=new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
+        else if("launcher".equals(k))i=new Intent(Settings.ACTION_HOME_SETTINGS);
+        else if("overlay".equals(k))i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+        startActivity(i);
+      }catch(Exception ignored){}
+    }
+  }
+}`.replace(/JSONObject\.quote/g,'org.json.JSONObject.quote');
+  }
+
+  let htmlAsset=codes.html||SAMPLES.html;
+  if(mode==='python'){
+    const pyB64=b64(codes.python||SAMPLES.python);
+    htmlAsset=`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#060913;color:#a7f3d0;font-family:monospace;padding:16px}button{background:#10b981;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;margin-bottom:10px}pre{background:#0f172a;padding:12px;border-radius:10px;white-space:pre-wrap}</style></head><body><h3>${app} (Python)</h3><button onclick="run()">Run Python</button><pre id="o">Loading Python...</pre><script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"><\/script><script>const code=decodeURIComponent(escape(atob("${pyB64}")));let py;async function run(){const o=document.getElementById('o');try{if(!py)py=await loadPyodide();let l='';py.setStdout({batched:s=>l+=s+'\\n'});await py.runPythonAsync(code);o.textContent=l||'Done';}catch(e){o.textContent=e;}}run();<\/script></body></html>`;
+  }
+
+  const pkgPath=pkg.replace(/\./g,'/');
+  const kbJava=`package ${pkg};\nimport android.inputmethodservice.InputMethodService;import android.view.*;import android.widget.*;\npublic class CustomKeyboardService extends InputMethodService{\n  @Override public View onCreateInputView(){\n    LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setBackgroundColor(0xFF0F172A);l.setPadding(8,12,8,12);\n    String[] rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};\n    for(String r:rows){LinearLayout row=new LinearLayout(this);for(char c:r.toCharArray()){Button b=new Button(this);b.setText(String.valueOf(c));b.setLayoutParams(new LinearLayout.LayoutParams(0,110,1));b.setOnClickListener(v->getCurrentInputConnection().commitText(b.getText(),1));row.addView(b);}l.addView(row);}\n    LinearLayout bot=new LinearLayout(this);Button sp=new Button(this);sp.setText("SPACE");sp.setLayoutParams(new LinearLayout.LayoutParams(0,110,3));sp.setOnClickListener(v->getCurrentInputConnection().commitText(" ",1));Button bk=new Button(this);bk.setText("DEL");bk.setLayoutParams(new LinearLayout.LayoutParams(0,110,1));bk.setOnClickListener(v->getCurrentInputConnection().deleteSurroundingText(1,0));bot.addView(sp);bot.addView(bk);l.addView(bot);return l;\n  }\n}`;
+  const accJava=`package ${pkg};\nimport android.accessibilityservice.AccessibilityService;import android.view.accessibility.AccessibilityEvent;\npublic class AutoAccessService extends AccessibilityService{@Override public void onAccessibilityEvent(AccessibilityEvent e){}@Override public void onInterrupt(){}}`;
+
+  const yml=`name: Build ${app} APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          JAR=$(find "$ANDROID_HOME/platforms" -maxdepth 2 -name "android.jar" | sort -V | tail -n 1)
+          BT=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          rm -rf s b && mkdir -p s/res/mipmap-xxhdpi s/res/layout s/res/xml s/assets s/src/${pkgPath} b/gen b/cls b/dex
+          echo "${b64(manifest)}" | base64 -d > s/AndroidManifest.xml
+          echo "${b64(javaCode)}" | base64 -d > s/src/${pkgPath}/MainActivity.java
+          echo "${b64(htmlAsset)}" | base64 -d > s/assets/index.html
+          echo "${b64(codes.xml||SAMPLES.xml)}" | base64 -d > s/res/layout/activity_main.xml
+          ${selPerms.has('keyboard')?`echo "${b64(kbJava)}" | base64 -d > s/src/${pkgPath}/CustomKeyboardService.java\n          echo "${b64('<input-method xmlns:android="http://schemas.android.com/apk/res/android"/>')}" | base64 -d > s/res/xml/method.xml`:''}
+          ${selPerms.has('access')?`echo "${b64(accJava)}" | base64 -d > s/src/${pkgPath}/AutoAccessService.java`:''}
+          if [ -f icon-192.png ]; then cp icon-192.png s/res/mipmap-xxhdpi/ic_launcher.png; else python3 -c "import zlib,struct;w=h=64;r=b''.join(b'\\x00'+b'\\x38\\xbd\\xf8\\xff'*w for _ in range(h));c=lambda t,d:struct.pack('!I',len(d))+t+d+struct.pack('!I',zlib.crc32(t+d)&0xffffffff);open('s/res/mipmap-xxhdpi/ic_launcher.png','wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+c(b'IHDR',struct.pack('!2I5B',w,h,8,6,0,0,0))+c(b'IDAT',zlib.compress(r))+c(b'IEND',b''))"; fi
+          "$BT/aapt2" compile --dir s/res -o b/res.zip
+          "$BT/aapt2" link -I "$JAR" --manifest s/AndroidManifest.xml -A s/assets --min-sdk-version 24 --target-sdk-version 34 --java b/gen -o b/u.apk b/res.zip
+          javac -source 1.8 -target 1.8 -Xlint:-options -bootclasspath "$JAR" -d b/cls $(find b/gen s/src -name "*.java")
+          "$BT/d8" --release --min-api 24 --lib "$JAR" --output b/dex $(find b/cls -name "*.class")
+          (cd b/dex && zip -q -u ../u.apk *.dex)
+          "$BT/zipalign" -p -f 4 b/u.apk b/a.apk
+          keytool -genkeypair -noprompt -keystore b/k.jks -storepass android -keypass android -alias app -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=App"
+          "$BT/apksigner" sign --ks b/k.jks --ks-key-alias app --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 --out "b/${app}.apk" b/a.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${app}-APK
+          path: b/*.apk
+      - continue-on-error: true
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: gh release create v1.0 --title "${app}" "b/${app}.apk" || gh release upload v1.0 "b/${app}.apk" --clobber`;
+  return {manifest,javaCode,yml,app};
+}
+
+function genAll(t){
+  codes[lang]=ed.value;const r=buildSources();
+  if(t==='yml'){outBox.value=r.yml;outName='build-apk.yml';}
+  else if(t==='manifest'){outBox.value=r.manifest;outName='AndroidManifest.xml';}
+  else{outBox.value=r.javaCode;outName='MainActivity.java';}
+  toast(outName+' তৈরি হয়েছে!','#38bdf8');
+}
+function dlOut(){if(!outBox.value)genAll('yml');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([outBox.value],{type:'text/plain'}));a.download=outName;a.click();toast('ডাউনলোড হয়েছে!');}
+
+async function cloudBuild(){
+  codes[lang]=ed.value;
+  const u=document.getElementById('ghUser').value.trim(), rp=document.getElementById('ghRepo').value.trim(), tk=document.getElementById('ghTok').value.trim();
+  if(!u||!rp||!tk)return toast('Username, Repo এবং Token দিন!','#ef4444');
+  localStorage.setItem('cf_ghUser',u);localStorage.setItem('cf_ghRepo',rp);
+  localStorage.setItem('cf_appName',document.getElementById('appName').value);localStorage.setItem('cf_pkgName',document.getElementById('pkgName').value);
+  const st=document.getElementById('ghStat');st.textContent='⏳ GitHub-এ ফাইল পাঠানো হচ্ছে...';
+  try{
+    const {yml}=buildSources(), p='.github/workflows/build-apk.yml';
+    const api=`https://api.github.com/repos/${u}/${rp}/contents/${p}`;
+    let sha=null;
+    const g=await fetch(api,{headers:{Authorization:'Bearer '+tk}});
+    if(g.ok){const d=await g.json();sha=d.sha;}
+    const res=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({message:'Build APK via CodeForge',content:b64(yml),sha:sha||undefined})});
+    if(!res.ok)throw new Error((await res.json()).message||'Failed');
+    st.textContent='✅ বিল্ড শুরু হয়েছে! ১-২ মিনিট পর Releases বা স্ট্যাটাস চেক করুন।';
+    toast('Cloud Build শুরু হয়েছে! 🚀');
+  }catch(e){st.textContent='❌ ব্যর্থ: '+e.message;toast('ত্রুটি: '+e.message,'#ef4444');}
+}
+
+async function checkBuild(){
+  const u=document.getElementById('ghUser').value.trim(), rp=document.getElementById('ghRepo').value.trim();
+  if(!u||!rp)return toast('Username ও Repo দিন!','#ef4444');
+  const st=document.getElementById('ghStat');
+  const r=await fetch(`https://api.github.com/repos/${u}/${rp}/actions/runs?per_page=1`);
+  const d=await r.json();const run=d.workflow_runs?.[0];
+  if(!run){st.textContent='কোনো বিল্ড পাওয়া যায়নি।';return;}
+  st.textContent=`সর্বশেষ বিল্ড: ${run.status} (${run.conclusion||'চলছে...'})`;
+}
+function openReleases(){const u=document.getElementById('ghUser').value.trim(), rp=document.getElementById('ghRepo').value.trim();if(!u||!rp)return toast('Username ও Repo দিন!','#ef4444');window.open(`https://github.com/${u}/${rp}/releases`,'_blank');}
+
+ed.addEventListener('input',syncCode);
+ed.value=codes.html;updateStats();runPreview();renderPerms();
+</script>
+</body>
+</html>
