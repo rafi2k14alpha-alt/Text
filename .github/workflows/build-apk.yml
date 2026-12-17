@@ -396,7 +396,7 @@ jobs:
             --ks build/debug.keystore \
             --ks-key-alias textvault \
             --ks-pass pass:android \
-      --key-pass pass:android \
+            --key-pass pass:android \
             --min-sdk-version 24 \
             --out build/TextVault.apk \
             build/aligned.apk
