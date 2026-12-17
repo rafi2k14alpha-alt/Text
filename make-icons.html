@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family:sans-serif;padding:24px;background:#0f172a;color:#fff;">
+  <h3>TextVault Icon Generator</h3>
+  <button onclick="dl(192)" style="padding:12px 18px;font-size:16px;">Download icon-192.png</button>
+  <button onclick="dl(512)" style="padding:12px 18px;font-size:16px;">Download icon-512.png</button>
+  <script>
+    function dl(size) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, '#0ea5e9'); g.addColorStop(1, '#10b981');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${size * 0.42}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TV', size / 2, size / 2);
+      const a = document.createElement('a');
+      a.download = `icon-${size}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    }
+  </script>
+</body>
+</html>
