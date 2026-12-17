@@ -1,0 +1,418 @@
+name: Build TextVault APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build TextVault APK
+        run: |
+          set -euo pipefail
+          ANDROID_JAR=$(find "$ANDROID_HOME/platforms" -maxdepth 2 -name "android.jar" | sort -V | tail -n 1)
+          BT=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+
+          rm -rf apk_src build
+          mkdir -p apk_src/res/mipmap-xxhdpi apk_src/assets apk_src/src/com/textvault/app build/gen build/classes build/dex
+
+          cp index.html apk_src/assets/index.html
+          if [ -f icon-192.png ]; then
+            cp icon-192.png apk_src/res/mipmap-xxhdpi/ic_launcher.png
+          elif [ -f icon-512.png ]; then
+            cp icon-512.png apk_src/res/mipmap-xxhdpi/ic_launcher.png
+          else
+            python3 -c "import zlib,struct; w=h=64; raw=b''.join(b'\x00'+b'\x10\xb9\x81\xff'*w for _ in range(h)); chk=lambda t,d: struct.pack('!I',len(d))+t+d+struct.pack('!I',zlib.crc32(t+d)&0xffffffff); open('apk_src/res/mipmap-xxhdpi/ic_launcher.png','wb').write(b'\x89PNG\r\n\x1a\n'+chk(b'IHDR',struct.pack('!2I5B',w,h,8,6,0,0,0))+chk(b'IDAT',zlib.compress(raw))+chk(b'IEND',b''))"
+          fi
+
+          cat << 'EOF' > apk_src/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.textvault.app"
+              android:versionCode="1"
+              android:versionName="1.0">
+              <application
+                  android:label="TextVault"
+                  android:icon="@mipmap/ic_launcher"
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTask"
+                      android:configChanges="orientation|screenSize|keyboardHidden|keyboard"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/*" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="application/json" />
+                      </intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.SEND_MULTIPLE" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/*" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > apk_src/src/com/textvault/app/MainActivity.java
+          package com.textvault.app;
+
+          import android.app.Activity;
+          import android.content.ClipData;
+          import android.content.ClipboardManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+
+          import java.io.ByteArrayOutputStream;
+          import java.io.InputStream;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
+          import java.util.ArrayList;
+          import java.util.concurrent.CountDownLatch;
+          import java.util.concurrent.TimeUnit;
+
+          public class MainActivity extends Activity {
+              private static final int REQ_OPEN_FILE = 1001;
+              private static final int REQ_SAVE_FILE = 1002;
+              private WebView webView;
+              private String pendingSharedText = "";
+              private String pendingExportText = "";
+              private ValueCallback<Uri[]> uploadCallback;
+              private boolean pageLoaded = false;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().setStatusBarColor(0xFF070B14);
+                  getWindow().setNavigationBarColor(0xFF070B14);
+                  webView = new WebView(this);
+                  webView.setBackgroundColor(0xFF070B14);
+                  WebSettings ws = webView.getSettings();
+                  ws.setJavaScriptEnabled(true);
+                  ws.setDomStorageEnabled(true);
+                  ws.setAllowFileAccess(true);
+                  webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          pageLoaded = true;
+                          injectBridge();
+                      }
+                  });
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView wv, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                          if (uploadCallback != null) uploadCallback.onReceiveValue(null);
+                          uploadCallback = cb;
+                          Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                          i.addCategory(Intent.CATEGORY_OPENABLE);
+                          i.setType("*/*");
+                          try {
+                              startActivityForResult(Intent.createChooser(i, "Select File"), REQ_OPEN_FILE);
+                          } catch (Exception e) {
+                              uploadCallback = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+                  setContentView(webView);
+                  handleIncomingIntent(getIntent());
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  handleIncomingIntent(intent);
+                  if (pageLoaded) {
+                      runOnUiThread(new Runnable() {
+                          @Override public void run() { injectBridge(); }
+                      });
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int reqCode, int resCode, Intent data) {
+                  super.onActivityResult(reqCode, resCode, data);
+                  if (reqCode == REQ_OPEN_FILE && uploadCallback != null) {
+                      Uri[] res = (resCode == Activity.RESULT_OK && data != null && data.getData() != null)
+                              ? new Uri[]{ data.getData() } : null;
+                      uploadCallback.onReceiveValue(res);
+                      uploadCallback = null;
+                  } else if (reqCode == REQ_SAVE_FILE && resCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                      try (OutputStream os = getContentResolver().openOutputStream(data.getData())) {
+                          if (os != null && pendingExportText != null) {
+                              os.write(pendingExportText.getBytes(StandardCharsets.UTF_8));
+                              os.flush();
+                              Toast.makeText(this, "Exported .txt file!", Toast.LENGTH_SHORT).show();
+                          }
+                      } catch (Exception e) {
+                          Toast.makeText(this, "Export failed!", Toast.LENGTH_SHORT).show();
+                      }
+                      pendingExportText = null;
+                  }
+              }
+
+              @SuppressWarnings("deprecation")
+              private void handleIncomingIntent(Intent intent) {
+                  if (intent == null) return;
+                  String action = intent.getAction();
+                  if (!Intent.ACTION_SEND.equals(action) && !Intent.ACTION_SEND_MULTIPLE.equals(action)) return;
+                  StringBuilder sb = new StringBuilder();
+                  if (Intent.ACTION_SEND.equals(action)) {
+                      Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                      String fileTxt = readUriText(stream);
+                      if (!fileTxt.isEmpty()) sb.append(fileTxt);
+                      String txt = intent.getStringExtra(Intent.EXTRA_TEXT);
+                      if (txt != null && !txt.isEmpty()) {
+                          if (sb.length() > 0) sb.append("\n\n");
+                          sb.append(txt);
+                      }
+                      if (sb.length() == 0 && intent.getClipData() != null) {
+                          ClipData cd = intent.getClipData();
+                          for (int i = 0; i < cd.getItemCount(); i++) {
+                              ClipData.Item item = cd.getItemAt(i);
+                              if (item.getText() != null) {
+                                  if (sb.length() > 0) sb.append("\n\n");
+                                  sb.append(item.getText().toString());
+                              } else if (item.getUri() != null) {
+                                  String uTxt = readUriText(item.getUri());
+                                  if (!uTxt.isEmpty()) {
+                                      if (sb.length() > 0) sb.append("\n\n");
+                                      sb.append(uTxt);
+                                  }
+                              }
+                          }
+                      }
+                      if (sb.length() == 0) {
+                          String subj = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+                          if (subj != null) sb.append(subj);
+                      }
+                  } else {
+                      ArrayList<Uri> uris = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                      if (uris != null) {
+                          for (Uri u : uris) {
+                              String uTxt = readUriText(u);
+                              if (!uTxt.isEmpty()) {
+                                  if (sb.length() > 0) sb.append("\n\n");
+                                  sb.append(uTxt);
+                              }
+                          }
+                      }
+                      ArrayList<String> txts = intent.getStringArrayListExtra(Intent.EXTRA_TEXT);
+                      if (txts != null) {
+                          for (String t : txts) {
+                              if (t != null && !t.isEmpty()) {
+                                  if (sb.length() > 0) sb.append("\n\n");
+                                  sb.append(t);
+                              }
+                          }
+                      }
+                  }
+                  if (sb.length() > 0) pendingSharedText = sb.toString();
+              }
+
+              private String readUriText(Uri uri) {
+                  if (uri == null) return "";
+                  try (InputStream is = getContentResolver().openInputStream(uri)) {
+                      if (is == null) return "";
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[8192];
+                      int len;
+                      int total = 0;
+                      while ((len = is.read(buf)) != -1 && total < 20 * 1024 * 1024) {
+                          bos.write(buf, 0, len);
+                          total += len;
+                      }
+                      return new String(bos.toByteArray(), StandardCharsets.UTF_8);
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              private void injectBridge() {
+                  String js = "(function(){" +
+                      "if(window.AndroidBridge && !window.__tvHook){" +
+                      "window.__tvHook=true;" +
+                      "window.copyFullText=function(t){if(!t)return showToast('Nothing to copy!','#ef4444');if(window.AndroidBridge.copyText(t))showToast('Copied '+t.length.toLocaleString()+' characters!');else showToast('Too large for clipboard — use Export (.txt)!','#ef4444');};" +
+                      "window.pasteToBox=function(){var p=window.AndroidBridge.pasteText();if(p){mainBox.value=p;if(typeof updateStats==='function')updateStats();showToast('Pasted '+p.length.toLocaleString()+' characters!','#38bdf8');}else{showToast('Clipboard is empty.','#94a3b8');}};" +
+                      "window.shareCurrent=function(){var t=mainBox.value;if(!t)return showToast('Nothing to share!','#ef4444');window.AndroidBridge.shareText(t);};" +
+                      "window.downloadTxt=function(t){if(!t)return showToast('Nothing to export!','#ef4444');window.AndroidBridge.exportTxt('textvault-'+Date.now()+'.txt',t);};" +
+                      "}" +
+                      "if(window.AndroidBridge){" +
+                      "var s=window.AndroidBridge.consumePendingText();" +
+                      "if(s&&s.length>0){mainBox.value=s;if(typeof updateStats==='function')updateStats();if(typeof showToast==='function')showToast('Loaded '+s.length.toLocaleString()+' characters!','#38bdf8');}" +
+                      "}" +
+                      "})();";
+                  webView.evaluateJavascript(js, null);
+              }
+
+              public class AndroidBridge {
+                  @JavascriptInterface
+                  public String consumePendingText() {
+                      String t = pendingSharedText;
+                      pendingSharedText = "";
+                      return t != null ? t : "";
+                  }
+
+                  @JavascriptInterface
+                  public boolean copyText(final String text) {
+                      final boolean[] ok = {false};
+                      final CountDownLatch latch = new CountDownLatch(1);
+                      runOnUiThread(new Runnable() {
+                          @Override public void run() {
+                              try {
+                                  ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                                  if (cm != null) {
+                                      cm.setPrimaryClip(ClipData.newPlainText("TextVault", text));
+                                      ok[0] = true;
+                                  }
+                              } catch (Throwable ignored) {}
+                              latch.countDown();
+                          }
+                      });
+                      try { latch.await(2, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+                      return ok[0];
+                  }
+
+                  @JavascriptInterface
+                  public String pasteText() {
+                      final String[] res = {""};
+                      final CountDownLatch latch = new CountDownLatch(1);
+                      runOnUiThread(new Runnable() {
+                          @Override public void run() {
+                              try {
+                                  ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                                  if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                                      CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this);
+                                      if (cs != null) res[0] = cs.toString();
+                                  }
+                              } catch (Throwable ignored) {}
+                              latch.countDown();
+                          }
+                      });
+                      try { latch.await(2, TimeUnit.SECONDS); } catch (InterruptedException ignored) {}
+                      return res[0];
+                  }
+
+                  @JavascriptInterface
+                  public void shareText(final String text) {
+                      runOnUiThread(new Runnable() {
+                          @Override public void run() {
+                              try {
+                                  Intent s = new Intent(Intent.ACTION_SEND);
+                                  s.setType("text/plain");
+                                  s.putExtra(Intent.EXTRA_TEXT, text);
+                                  startActivity(Intent.createChooser(s, "Share text"));
+                              } catch (Throwable e) {
+                                  Toast.makeText(MainActivity.this, "Too large to share directly — use Export (.txt)!", Toast.LENGTH_SHORT).show();
+                              }
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void exportTxt(final String filename, final String content) {
+                      runOnUiThread(new Runnable() {
+                          @Override public void run() {
+                              pendingExportText = content;
+                              Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                              i.addCategory(Intent.CATEGORY_OPENABLE);
+                              i.setType("text/plain");
+                              i.putExtra(Intent.EXTRA_TITLE, filename);
+                              startActivityForResult(i, REQ_SAVE_FILE);
+                          }
+                      });
+                  }
+              }
+          }
+          EOF
+
+          "$BT/aapt2" compile --dir apk_src/res -o build/res.zip
+          "$BT/aapt2" link \
+            -I "$ANDROID_JAR" \
+            --manifest apk_src/AndroidManifest.xml \
+            -A apk_src/assets \
+            --min-sdk-version 24 \
+            --target-sdk-version 34 \
+            --java build/gen \
+            -o build/unaligned.apk \
+            build/res.zip
+
+          javac -source 1.8 -target 1.8 -Xlint:-options \
+            -bootclasspath "$ANDROID_JAR" \
+            -d build/classes \
+            $(find build/gen apk_src/src -name "*.java")
+
+          "$BT/d8" --release --min-api 24 --lib "$ANDROID_JAR" --output build/dex $(find build/classes -name "*.class")
+          (cd build/dex && zip -q -u ../unaligned.apk *.dex)
+
+          "$BT/zipalign" -p -f 4 build/unaligned.apk build/aligned.apk
+          keytool -genkeypair -noprompt -v \
+            -keystore build/debug.keystore \
+            -storepass android -keypass android \
+            -alias textvault \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=TextVault, O=TextVault, C=BD"
+
+          "$BT/apksigner" sign \
+            --ks build/debug.keystore \
+            --ks-key-alias textvault \
+            --ks-pass pass:android \
+      --key-pass pass:android \
+            --min-sdk-version 24 \
+            --out build/TextVault.apk \
+            build/aligned.apk
+
+          "$BT/apksigner" verify build/TextVault.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TextVault-APK
+          path: build/TextVault.apk
+
+      - name: Publish APK Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0 --title "TextVault Android App" --notes "Download and install TextVault.apk on your Android phone." build/TextVault.apk || \
+          gh release upload v1.0 build/TextVault.apk --clobber 
