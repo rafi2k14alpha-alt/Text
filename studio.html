@@ -308,6 +308,207 @@ const PERMS=[
   ['bat_opt','Ignore Battery Opt.','android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS','Background','Prevent OS from killing app'],
   ['q_pkgs','Query All Packages','android.permission.QUERY_ALL_PACKAGES','Background','List all installed apps on device'],
   ['aud_set','Audio Routing','android.permission.MODIFY_AUDIO_SETTINGS','Background','Control speakerphone & audio routing']
+];
+  const SAMPLES={
+html:`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;background:#090d16;color:#f8fafc;padding:20px;text-align:center}.box{background:#131c31;padding:20px;border-radius:16px;border:1px solid #38bdf8}button{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:10px 18px;border-radius:9px;font-weight:700;margin-top:10px;cursor:pointer}</style></head><body><div class="box"><h2>CodeForge Live Preview</h2><p>Edit this HTML or paste your own code.</p><button onclick="testBtn()">Test Action</button><p id="msg" style="color:#38bdf8;margin-top:10px"></p></div><script>function testBtn(){document.getElementById('msg').textContent='Interactive JS works!';console.log('Tapped at '+new Date().toLocaleTimeString());}<\/script></body></html>`,
+xml:`<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp" android:background="#0F172A">
+  <TextView android:text="CodeForge Android UI" android:textSize="20sp" android:textStyle="bold" android:textColor="#38BDF8" android:padding="6dp"/>
+  <EditText android:hint="Enter command or text..." android:padding="10dp" android:textColor="#FFFFFF"/>
+  <Button android:text="Execute Action" android:background="#10B981" android:textColor="#FFFFFF" android:padding="10dp"/>
+  <Switch android:text="Enable Power Permissions"/>
+  <CheckBox android:text="Auto-save to Cloud"/>
+  <ProgressBar android:progress="78"/>
+</LinearLayout>`,
+java:`package com.codeforge.studioapp;
+import android.app.Activity;
+import android.os.Bundle;
+import android.widget.TextView;
+public class MainActivity extends Activity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        System.out.println("App initialized successfully!");
+        TextView tv = new TextView(this);
+        tv.setText("Hello from Native Java APK!");
+        setContentView(tv);
+    }
+}`,
+python:`app = "CodeForge Studio PRO"
+items = [12, 18, 30, 40]
+print("Running:", app)
+print("Total Sum:", sum(items))
+for idx, val in enumerate(items, 1):
+    print(f"Step {idx}: value = {val}")`
+};
 
+let lang='html',codes={...SAMPLES},selPerms=new Set(['net','share','allfiles']),activeCat='All',mobMode=false,outName='build-apk.yml',pyReady=null;
+const ed=document.getElementById('ed'),gut=document.getElementById('gut'),pvBody=document.getElementById('pvBody'),outBox=document.getElementById('outBox'),splitPane=document.getElementById('splitPane');
+['ghUser','ghRepo','appName','pkgName','cloudUrl'].forEach(k=>{const v=localStorage.getItem('cf_'+k);if(v)document.getElementById(k).value=v;});
+
+function toast(m,c='#10b981'){const t=document.getElementById('toast');t.textContent=m;t.style.borderColor=c;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400);}
+function goTab(i){document.querySelectorAll('.ntab').forEach((b,x)=>b.classList.toggle('on',x===i));document.querySelectorAll('.pane').forEach((p,x)=>p.classList.toggle('on',x===i));if(i===2)updateAdb();}
+function setMV(m){splitPane.dataset.mv=m;document.getElementById('mvCode').classList.toggle('on',m==='code');document.getElementById('mvPv').classList.toggle('on',m==='pv');}
+function setLang(l){codes[lang]=ed.value;lang=l;document.querySelectorAll('.lbtn').forEach(b=>b.classList.toggle('on',b.dataset.l===l));ed.value=codes[l];const map={html:['index.html','HTML + CSS + JS'],xml:['activity_main.xml','Android Layout XML'],java:['MainActivity.java','Java / Android Activity'],python:['main.py','Python 3 Script']};document.getElementById('edTitle').textContent=map[l][0];document.getElementById('edHint').textContent=map[l][1];syncCode();runPreview();}
+function syncCode(){codes[lang]=ed.value;const lines=ed.value?ed.value.split('\n').length:1;document.getElementById('stats').innerHTML=`<span>Lines: <b>${lines}</b></span><span>Chars: <b>${ed.value.length.toLocaleString()}</b></span>`;let nums='';for(let i=1;i<=lines;i++)nums+=i+'\n';gut.textContent=nums;}
+function loadSample(){ed.value=SAMPLES[lang];syncCode();runPreview();toast('Demo loaded!','#38bdf8');}
+function copyTxt(t){if(!t)return toast('Nothing to copy!','#ef4444');navigator.clipboard?.writeText(t).then(()=>toast('Copied!')).catch(()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Copied!');});}
+async function pasteEd(){try{const t=await navigator.clipboard.readText();if(t){ed.value=t;syncCode();toast('Pasted!','#38bdf8');}}catch{ed.focus();toast('Long-press in editor and tap Paste','#f59e0b');}}
+document.getElementById('fIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;ed.value=await f.text();syncCode();runPreview();toast('Loaded '+f.name,'#38bdf8');e.target.value='';};
+function toggleMob(){mobMode=!mobMode;document.getElementById('mobBtn').textContent=mobMode?'🖥️ Full':'📱 Phone';runPreview();}
+function triggerRun(){syncCode();setMV('pv');runPreview();toast('Preview updated!');if(window.innerWidth<=820)document.getElementById('pvWrap').scrollIntoView({behavior:'smooth',block:'nearest'});}
+
+window.addEventListener('message',e=>{if(e.data&&e.data.cfLog){const c=document.getElementById('htmlCon');if(c){c.style.display='block';c.textContent+=e.data.cfLog+'\n';c.scrollTop=c.scrollHeight;}}});
+function aCol(c){if(!c)return'';c=c.trim();if(/^#[0-9a-f]{8}$/i.test(c))return'#'+c.slice(3)+c.slice(1,3);return c;}
+function renderXmlNode(el){
+  const rawTag=el.tagName.split('.').pop(),g=a=>el.getAttribute('android:'+a)||el.getAttribute('app:'+a)||el.getAttribute(a)||'';
+  const txt=g('text'),hint=g('hint'),bg=aCol(g('background')||g('backgroundTint')),tc=aCol(g('textColor')),pad=(g('padding')||'').replace('dp','px').replace('sp','px');
+  if(/Button$/i.test(rawTag)){const b=document.createElement('button');b.textContent=txt||'Button';b.style.cssText=`padding:9px 12px;border:none;border-radius:9px;background:${bg||'#0ea5e9'};color:${tc||'#fff'};font-weight:700;cursor:pointer;margin:4px 0;width:100%`;b.onclick=()=>toast('Tapped: '+b.textContent,'#38bdf8');return b;}
+  if(/EditText$/i.test(rawTag)){const i=document.createElement('input');i.placeholder=hint||txt||'Input...';i.value=hint?'':txt;i.style.cssText=`width:100%;padding:8px 10px;border:1px solid #334155;border-radius:9px;background:${bg||'#090d16'};color:${tc||'#fff'};margin:4px 0`;return i;}
+  if(/Switch|CheckBox|RadioButton/i.test(rawTag)){const l=document.createElement('label');l.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.82rem;cursor:pointer';l.innerHTML=`<input type="checkbox" style="width:16px;height:16px;accent-color:#10b981"> <span>${txt||rawTag}</span>`;return l;}
+  if(/ProgressBar|SeekBar/i.test(rawTag)){const p=parseInt(g('progress')||'60',10),w=document.createElement('div');w.style.cssText='width:100%;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;margin:6px 0';w.innerHTML=`<div style="width:${p}%;height:100%;background:linear-gradient(90deg,#38bdf8,#10b981)"></div>`;return w;}
+  if(/ImageView/i.test(rawTag)){const im=document.createElement('div');im.style.cssText='width:100%;height:70px;background:#1e293b;border:1px dashed #475569;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#94a3b8;margin:4px 0';im.textContent='🖼️ ImageView';return im;}
+  if(/TextView$/i.test(rawTag)){const d=document.createElement('div');d.textContent=txt||'TextView';d.style.cssText=`color:${tc||'#f8fafc'};font-size:${(g('textSize')||'14sp').replace('sp','px').replace('dp','px')};font-weight:${g('textStyle').includes('bold')?'700':'400'};padding:${pad||'2px 0'};background:${bg||'transparent'};text-align:${g('gravity').includes('center')?'center':'left'}`;return d;}
+  const box=document.createElement('div');box.style.cssText=`display:flex;flex-direction:${g('orientation')==='horizontal'?'row':'column'};gap:4px;padding:${pad||'4px'};background:${bg||(/CardView/i.test(rawTag)?'#1e293b':'transparent')};border-radius:12px`;
+  Array.from(el.children).forEach(ch=>box.appendChild(renderXmlNode(ch)));return box;
+}
+function runJavaSim(code){
+  const vars={},out=[];
+  for(const line of code.split('\n')){
+    const vm=line.match(/(?:String|int|double|float|boolean)\s+(\w+)\s*=\s*(.+?);/);
+    if(vm){let v=vm[2].trim();if(/^".*"$/.test(v))v=v.slice(1,-1);vars[vm[1]]=v;}
+    const pm=line.match(/System\.out\.print(?:ln)?\((.*)\);/);
+    if(pm)out.push(pm[1].split('+').map(p=>{p=p.trim();if(/^".*"$/.test(p))return p.slice(1,-1);return vars[p]!==undefined?vars[p]:p;}).join(''));
+  }
+  return out;
+}
+async function runPreview(){
+  const code=ed.value;pvBody.innerHTML='';
+  if(lang==='html'){
+    const hook=`<script>(function(){const s=(k,a)=>parent.postMessage({cfLog:'['+k+'] '+Array.from(a).map(x=>typeof x==='object'?JSON.stringify(x):String(x)).join(' ')},'*');const ol=console.log,oe=console.error;console.log=function(){s('LOG',arguments);ol.apply(console,arguments);};console.error=function(){s('ERR',arguments);oe.apply(console,arguments);};window.onerror=function(m,u,l){s('ERR',m+' (line '+l+')');};})();<\/script>`;
+    const doc=/<head([^>]*)>/i.test(code)?code.replace(/<head([^>]*)>/i,'<head$1>'+hook):hook+code;
+    const f=document.createElement('iframe');f.className='live';if(mobMode)f.style.width='330px';f.sandbox='allow-scripts allow-forms allow-modals allow-popups';f.srcdoc=doc;
+    const con=document.createElement('div');con.className='con';con.id='htmlCon';pvBody.append(f,con);
+  }else if(lang==='xml'){
+    const doc=new DOMParser().parseFromString(code,'text/xml'),err=doc.querySelector('parsererror');
+    if(err){pvBody.innerHTML=`<div class="term" style="color:#fca5a5">❌ XML Syntax Error:\n${err.textContent}</div>`;return;}
+    const ph=document.createElement('div');ph.className='phone';ph.innerHTML='<div class="p-top"><span>9:41</span><div class="notch"></div><span>5G 100%</span></div><div class="pscreen"></div><div class="p-nav"></div>';
+    ph.querySelector('.pscreen').appendChild(renderXmlNode(doc.documentElement));pvBody.appendChild(ph);
+  }else if(lang==='java'){
+    const out=document.createElement('div');out.className='term';let b=0,p=0;for(const ch of code){if(ch==='{')b++;if(ch==='}')b--;if(ch==='(')p++;if(ch===')')p--;}
+    const pkg=(code.match(/package\s+([\w.]+);/)||[])[1]||'none',cls=(code.match(/class\s+(\w+)/)||[])[1]||'not found';
+    const mths=[...code.matchAll(/(?:public|protected|private)\s+[\w<>\[\]]+\s+(\w+)\s*\(/g)].map(m=>m[1]);
+    const sim=runJavaSim(code),uiTxt=(code.match(/\.setText\("([^"]+)"\)/)||[])[1];
+    out.style.color=(b===0&&p===0)?'#a7f3d0':'#fca5a5';
+    out.textContent=`☕ Java Analyzer & Output\n• Class: ${cls}\n• Package: ${pkg}\n• Methods: ${mths.join(', ')||'none'}\n• Braces {}: ${b===0?'Balanced ✅':'Unbalanced ('+b+') ❌'}\n• Parens (): ${p===0?'Balanced ✅':'Unbalanced ('+p+') ❌'}\n`+(sim.length?'\n▶ Console Output:\n'+sim.join('\n')+'\n':'')+(uiTxt?'\n📱 Detected UI Text: "'+uiTxt+'"':'');
+    pvBody.appendChild(out);
+  }else if(lang==='python'){
+    const out=document.createElement('div');out.className='term';out.textContent='🐍 Loading Python 3 WebAssembly runtime (~5-10s first time)...';pvBody.appendChild(out);
+    try{
+      if(!pyReady){
+        await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.29.4/full/pyodide.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+        pyReady=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.29.4/full/'});
+      }
+      let logs='';pyReady.setStdout({batched:s=>{logs+=s+'\n';}});pyReady.setStderr({batched:s=>{logs+='ERR: '+s+'\n';}});
+      const ret=await pyReady.runPythonAsync(code);if(!logs&&ret!==undefined)logs=String(ret);
+      out.textContent='🐍 Python 3 Output:\n\n'+(logs||'(No output)');
+    }catch(e){out.style.color='#fca5a5';out.textContent='❌ Python Error (ensure internet is active):\n'+e.message;}
+  }
+}
+
+function renderCats(){
+  const cats=['All','System','Storage','ADB','Hardware','Network','Data','Background'],bar=document.getElementById('catBar');bar.innerHTML='';
+  cats.forEach(c=>{const b=document.createElement('button');b.className='cbtn'+(activeCat===c?' on':'');b.textContent=c;b.onclick=()=>{activeCat=c;renderCats();renderPerms();};bar.appendChild(b);});
+}
+function renderPerms(){
+  const q=document.getElementById('pSearch').value.toLowerCase(),g=document.getElementById('pGrid');g.innerHTML='';
+  PERMS.filter(x=>(activeCat==='All'||x[3]===activeCat)&&(x[1]+x[2]+x[3]+x[4]).toLowerCase().includes(q)).forEach(x=>{
+    const on=selPerms.has(x[0]),d=document.createElement('label');d.className='pitem'+(on?' sel':'');
+    d.innerHTML=`<input type="checkbox" ${on?'checked':''}><div><b>${x[1]}</b><small>${x[4]}</small><span class="tag ${x[5]?'adb':''}">${x[3]}: ${x[2].split('.').pop()}</span></div>`;
+    d.querySelector('input').onchange=e=>{e.target.checked?selPerms.add(x[0]):selPerms.delete(x[0]);d.classList.toggle('sel',e.target.checked);updateAdb();};
+    g.appendChild(d);
+  });
+  updateAdb();
+}
+function preset(t){
+  if(t==='all')selPerms=new Set(PERMS.map(x=>x[0]));
+  else if(t==='power')selPerms=new Set(PERMS.filter(x=>x[3]==='System'||x[3]==='Storage'||x[5]).map(x=>x[0]));
+  else selPerms=new Set();
+  renderPerms();
+}
+function updateAdb(){
+  document.getElementById('pCnt').textContent=selPerms.size;
+  const pkg=(document.getElementById('pkgName').value||'com.codeforge.studioapp').trim(),cmds=[];
+  PERMS.filter(x=>x[5]&&selPerms.has(x[0])).forEach(x=>{cmds.push(x[0]==='usage'?`adb shell appops set ${pkg} GET_USAGE_STATS allow`:`adb shell pm grant ${pkg} ${x[2]}`);});
+  document.getElementById('adbOut').textContent=cmds.length?cmds.join('\n'):'No ADB permissions selected.';
+}
+
+let iconB64='';
+try{iconB64=localStorage.getItem('cf_iconB64')||'';}catch(e){}
+function updateLogoUI(){
+  const p=document.getElementById('logoPrev'),info=document.getElementById('logoInfo');
+  if(iconB64){p.style.backgroundImage=`url(data:image/png;base64,${iconB64})`;p.textContent='';info.textContent='Custom PNG logo ready (192x192)';}
+  else{p.style.backgroundImage='';p.textContent='APP';info.textContent='Default icon (pick any JPG/PNG/WebP image)';}
+}
+document.getElementById('logoIn').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image(),u=URL.createObjectURL(f);
+  img.onload=()=>{
+    const c=document.createElement('canvas');c.width=c.height=192;
+    const ctx=c.getContext('2d'),s=Math.min(img.width,img.height);
+    ctx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192);
+    iconB64=c.toDataURL('image/png').split(',')[1]||'';
+    try{localStorage.setItem('cf_iconB64',iconB64);}catch(err){}
+    URL.revokeObjectURL(u);updateLogoUI();toast('Logo ready (192x192 PNG)!','#38bdf8');
+  };
+  img.onerror=()=>{URL.revokeObjectURL(u);toast('Invalid image!','#ef4444');};
+  img.src=u;e.target.value='';
+};
+function clearLogo(){iconB64='';try{localStorage.removeItem('cf_iconB64');}catch(e){}updateLogoUI();toast('Logo reset');}
+
+const b64=s=>btoa(unescape(encodeURIComponent(s))),fromB64=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+function buildSources(){
+  const app=(document.getElementById('appName').value||'MyStudioApp').trim();
+  const pkg=(document.getElementById('pkgName').value||'com.codeforge.studioapp').trim().replace(/[^a-zA-Z0-9_.]/g,'')||'com.codeforge.studioapp';
+  const ver=(document.getElementById('appVer').value||'1.0').trim(),mode=document.getElementById('buildMode').value;
+  const cUrl=(document.getElementById('cloudUrl').value||'https://rafi2k14alpha-alt.github.io/Text/studio.html').trim();
+  const skipManifest=new Set(['keyboard','launcher','share','access','notif_listen','dev_admin','vpn']);
+  let permsXml='';
+  PERMS.forEach(x=>{
+    if(!selPerms.has(x[0]))return;
+    if(x[0]==='allfiles')permsXml+=`    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>\n`;
+    else if(x[0]==='wifi')permsXml+=`    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>\n    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>\n`;
+    else if(!skipManifest.has(x[0]))permsXml+=`    <uses-permission android:name="${x[2]}"/>\n`;
+  });
+  if(mode==='url'&&!selPerms.has('net'))permsXml+=`    <uses-permission android:name="android.permission.INTERNET"/>\n`;
+
+  let filters=`<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/>`;
+  if(selPerms.has('launcher'))filters+=`<category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/>`;
+  filters+=`</intent-filter>`;
+  if(selPerms.has('share'))filters+=`\n            <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/*"/></intent-filter>`;
+
+  let extraSvc='';
+  if(selPerms.has('keyboard'))extraSvc+=`\n        <service android:name=".CustomKeyboardService" android:label="${app} Keyboard" android:permission="android.permission.BIND_INPUT_METHOD" android:exported="true"><intent-filter><action android:name="android.view.InputMethod"/></intent-filter><meta-data android:name="android.view.im" android:resource="@xml/method"/></service>`;
+  if(selPerms.has('access'))extraSvc+=`\n        <service android:name=".AutoAccessService" android:label="${app} Accessibility" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter></service>`;
+  if(selPerms.has('notif_listen'))extraSvc+=`\n        <service android:name=".NotifListenerService" android:label="${app} Notif" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>`;
+  if(selPerms.has('vpn'))extraSvc+=`\n        <service android:name=".CustomVpnService" android:label="${app} VPN" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="true"><intent-filter><action android:name="android.net.VpnService"/></intent-filter></service>`;
+  if(selPerms.has('dev_admin'))extraSvc+=`\n        <receiver android:name=".MyAdminReceiver" android:label="${app} Admin" android:permission="android.permission.BIND_DEVICE_ADMIN" android:exported="true"><meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin"/><intent-filter><action android:name="android.app.action.DEVICE_ADMIN_ENABLED"/></intent-filter></receiver>`;
+
+  const manifest=`<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="${pkg}" android:versionCode="1" android:versionName="${ver}">
+${permsXml}    <application android:label="${app}" android:icon="@mipmap/ic_launcher" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden|keyboard" android:windowSoftInputMode="adjustResize">
+            ${filters}
+        </activity>${extraSvc}
+    </application>
+</manifest>`;
+
+  let javaCode='';
+  if(mode==='native'){
+    let raw=codes.java||SAMPLES.java;
+    raw=raw.replace(/androidx\.appcompat\.app\.AppCompatActivity/g,'android.app.Activity').replace(/extends\s+AppCompatActivity/g,'extends Activity');
+    javaCode=/package\s+[\w.]+;/.test(raw)?raw.replace(/package\s+[\
 
       
