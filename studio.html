@@ -189,8 +189,8 @@ iframe.live{width:100%;height:285px;border:none;border-radius:10px;background:#f
         <label class="lbl">Live HTTPS Website / App URL (loaded directly from Internet, zero local asset bloat)</label>
         <input type="text" id="cloudUrl" placeholder="https://rafi2k14alpha-alt.github.io/Text/studio.html">
       </div>
-
-      <div class="logo-row">
+      
+<div class="logo-row">
         <div class="logo-prev" id="logoPrev">APP</div>
         <div style="flex:1;min-width:170px">
           <b style="font-size:.84rem;display:block">App Logo / Icon</b>
@@ -201,4 +201,113 @@ iframe.live{width:100%;height:285px;border:none;border-radius:10px;background:#f
             <input type="file" id="logoIn" accept="image/*" style="display:none">
           </div>
         </div>
-  </div>
+      </div>
+
+      <div class="card" style="background:var(--panel);padding:12px">
+        <b style="font-size:.85rem;color:var(--ac)">☁️ 1-Click Cloud APK Build (uses GitHub's 14GB Cloud Runner)</b>
+        <div class="split">
+          <div><label class="lbl">GitHub Username</label><input type="text" id="ghUser" placeholder="e.g. rafi2k14alpha-alt"></div>
+          <div><label class="lbl">Repository (e.g. Myapk)</label><input type="text" id="ghRepo" placeholder="e.g. Myapk"></div>
+        </div>
+        <div><label class="lbl">GitHub Token (repo + workflow scopes)</label><input type="password" id="ghTok" placeholder="ghp_xxxxxxxxxxxx"></div>
+        <div class="row">
+          <button class="btn btn-g" onclick="cloudBuild()">🚀 Build APK Now</button>
+          <button class="btn btn-b" onclick="checkBuild()">🔄 Check Status</button>
+          <button class="btn" onclick="openReleases()">📥 Open Releases</button>
+        </div>
+        <small id="ghStat" style="color:var(--mut);font-size:.75rem"></small>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-w" onclick="genAll('yml')">⚙️ build-apk.yml</button>
+        <button class="btn" onclick="genAll('manifest')">📄 AndroidManifest.xml</button>
+        <button class="btn" onclick="genAll('java')">☕ MainActivity.java</button>
+        <button class="btn btn-g" onclick="copyTxt(outBox.value)">📋 Copy</button>
+        <button class="btn" onclick="dlOut()">💾 Download</button>
+      </div>
+      <textarea id="outBox" style="min-height:200px;font-family:monospace;font-size:.77rem" readonly placeholder="Generated files appear here..."></textarea>
+    </div>
+  </section>
+
+  <section class="pane" id="tab3">
+    <div class="card">
+      <div>
+        <b style="font-size:.95rem;color:var(--ac)">☁️ Cloud Project Vault (Zero Phone Storage Used)</b>
+        <small style="color:var(--mut);display:block;font-size:.74rem;margin-top:3px">Save &amp; load all 4 code tabs directly to your GitHub Cloud repository (1-5 GB repo storage + 2 GB/file in Releases). Requires GitHub Username, Repo &amp; Token set in APK Builder tab.</small>
+      </div>
+      <div class="split">
+        <div><label class="lbl">Project Name (stored online in projects/ folder)</label><input type="text" id="projName" value="my-project"></div>
+        <div class="row" style="align-items:flex-end">
+          <button class="btn btn-g" onclick="cloudSave()">☁️ Save to Cloud</button>
+          <button class="btn btn-b" onclick="cloudList()">🔄 Load Cloud List</button>
+        </div>
+      </div>
+      <small id="cvStat" style="color:var(--mut);font-size:.75rem">Tap "Load Cloud List" to view saved online projects.</small>
+      <div class="vlist" id="cvList"></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const PERMS=[
+  ['keyboard','Custom Keyboard','BIND_INPUT_METHOD','System','Custom InputMethodService keyboard'],
+  ['launcher','Home Launcher','CATEGORY_HOME','System','Act as device default Home launcher'],
+  ['unknown','Install Unknown Apps','android.permission.REQUEST_INSTALL_PACKAGES','System','Install external APK packages'],
+  ['share','Share Menu Receiver','ACTION_SEND','System','Receive shared text & files'],
+  ['overlay','Floating Overlay','android.permission.SYSTEM_ALERT_WINDOW','System','Draw windows over other apps'],
+  ['wset','Modify System Settings','android.permission.WRITE_SETTINGS','System','Change system brightness/volume/settings'],
+  ['access','Accessibility Service','BIND_ACCESSIBILITY_SERVICE','System','Automation & screen interaction service'],
+  ['notif_listen','Notification Listener','BIND_NOTIFICATION_LISTENER_SERVICE','System','Read & intercept device notifications'],
+  ['dev_admin','Device Admin','BIND_DEVICE_ADMIN','System','Lock screen & admin device policies'],
+  ['vpn','VPN Service','BIND_VPN_SERVICE','System','Route & filter device VPN traffic'],
+  ['notif','Post Notifications','android.permission.POST_NOTIFICATIONS','System','Show alerts on Android 13+'],
+  ['allfiles','All Files Access','android.permission.MANAGE_EXTERNAL_STORAGE','Storage','Full read/write across all device storage'],
+  ['r_img','Read Images (13+)','android.permission.READ_MEDIA_IMAGES','Storage','Read gallery photos on Android 13+'],
+  ['r_vid','Read Videos (13+)','android.permission.READ_MEDIA_VIDEO','Storage','Read videos on Android 13+'],
+  ['r_aud','Read Audio (13+)','android.permission.READ_MEDIA_AUDIO','Storage','Read music & audio files on Android 13+'],
+  ['m_media','Manage Media','android.permission.MANAGE_MEDIA','Storage','Modify/delete media without prompts'],
+  ['m_loc','Media Location','android.permission.ACCESS_MEDIA_LOCATION','Storage','Read GPS EXIF data in photos'],
+  ['wall','Set Wallpaper','android.permission.SET_WALLPAPER','Storage','Change phone home/lock wallpaper'],
+  ['adb_sec','ADB: Secure Settings','android.permission.WRITE_SECURE_SETTINGS','ADB','Write protected secure settings via ADB',1],
+  ['adb_dump','ADB: System Dump','android.permission.DUMP','ADB','Read system service dumps via ADB',1],
+  ['adb_log','ADB: Read Logs','android.permission.READ_LOGS','ADB','Read low-level Android logcat via ADB',1],
+  ['usage','ADB: App Usage Stats','android.permission.PACKAGE_USAGE_STATS','ADB','Monitor foreground app usage time',1],
+  ['adb_cfg','ADB: Change Config','android.permission.CHANGE_CONFIGURATION','ADB','Change locale/font configuration via ADB',1],
+  ['adb_bat','ADB: Battery Stats','android.permission.BATTERY_STATS','ADB','Collect detailed battery usage stats via ADB',1],
+  ['adb_tz','ADB: Set Time Zone','android.permission.SET_TIME_ZONE','ADB','Change system time zone via ADB',1],
+  ['cam','Camera','android.permission.CAMERA','Hardware','Capture photos and video'],
+  ['mic','Microphone','android.permission.RECORD_AUDIO','Hardware','Record microphone audio'],
+  ['loc','Precise GPS Location','android.permission.ACCESS_FINE_LOCATION','Hardware','Exact GPS coordinates'],
+  ['cloc','Approx Location','android.permission.ACCESS_COARSE_LOCATION','Hardware','Network-based approximate location'],
+  ['bloc','Background Location','android.permission.ACCESS_BACKGROUND_LOCATION','Hardware','Location updates in background'],
+  ['bio','Biometric / Fingerprint','android.permission.USE_BIOMETRIC','Hardware','Authenticate with fingerprint or face'],
+  ['sens','Body Sensors','android.permission.BODY_SENSORS','Hardware','Heart rate & body sensor access'],
+  ['act','Activity Recognition','android.permission.ACTIVITY_RECOGNITION','Hardware','Detect walking, running, driving'],
+  ['vib','Vibrate','android.permission.VIBRATE','Hardware','Trigger haptic vibration'],
+  ['wake','Wake Lock','android.permission.WAKE_LOCK','Hardware','Keep CPU awake while screen is off'],
+  ['net','Internet Access','android.permission.INTERNET','Network','Full network & web access'],
+  ['nstat','Network State','android.permission.ACCESS_NETWORK_STATE','Network','Check Wi-Fi/Mobile data connection'],
+  ['wifi','Wi-Fi State & Toggle','android.permission.CHANGE_WIFI_STATE','Network','View & toggle Wi-Fi state'],
+  ['nwifi','Nearby Wi-Fi (13+)','android.permission.NEARBY_WIFI_DEVICES','Network','Discover nearby Wi-Fi Direct devices'],
+  ['bt_c','Bluetooth Connect','android.permission.BLUETOOTH_CONNECT','Network','Connect to paired Bluetooth devices'],
+  ['bt_s','Bluetooth Scan','android.permission.BLUETOOTH_SCAN','Network','Scan nearby Bluetooth devices'],
+  ['bt_a','Bluetooth Advertise','android.permission.BLUETOOTH_ADVERTISE','Network','Broadcast BLE advertisements'],
+  ['nfc','NFC','android.permission.NFC','Network','Read and write NFC tags'],
+  ['r_con','Read Contacts','android.permission.READ_CONTACTS','Data','Read phonebook contacts'],
+  ['w_con','Write Contacts','android.permission.WRITE_CONTACTS','Data','Add or edit contacts'],
+  ['call','Make Phone Calls','android.permission.CALL_PHONE','Data','Initiate direct phone calls'],
+  ['pstat','Read Phone State','android.permission.READ_PHONE_STATE','Data','Read SIM/call state & device status'],
+  ['clog','Read Call Log','android.permission.READ_CALL_LOG','Data','Read recent incoming/outgoing call history'],
+  ['s_sms','Send SMS','android.permission.SEND_SMS','Data','Send SMS messages'],
+  ['r_sms','Read SMS','android.permission.READ_SMS','Data','Read stored SMS messages'],
+  ['r_cal','Read Calendar','android.permission.READ_CALENDAR','Data','Access calendar events'],
+  ['boot','Run on Boot','android.permission.RECEIVE_BOOT_COMPLETED','Background','Auto-start on device boot'],
+  ['fgs','Foreground Service','android.permission.FOREGROUND_SERVICE','Background','Run persistent background services'],
+  ['alarm','Exact Alarm','android.permission.SCHEDULE_EXACT_ALARM','Background','Schedule exact-time alarms'],
+  ['bat_opt','Ignore Battery Opt.','android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS','Background','Prevent OS from killing app'],
+  ['q_pkgs','Query All Packages','android.permission.QUERY_ALL_PACKAGES','Background','List all installed apps on device'],
+  ['aud_set','Audio Routing','android.permission.MODIFY_AUDIO_SETTINGS','Background','Control speakerphone & audio routing']
+
+
+      
