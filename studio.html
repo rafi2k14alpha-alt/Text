@@ -504,11 +504,209 @@ ${permsXml}    <application android:label="${app}" android:icon="@mipmap/ic_laun
         </activity>${extraSvc}
     </application>
 </manifest>`;
-
-  let javaCode='';
+let javaCode='';
   if(mode==='native'){
     let raw=codes.java||SAMPLES.java;
     raw=raw.replace(/androidx\.appcompat\.app\.AppCompatActivity/g,'android.app.Activity').replace(/extends\s+AppCompatActivity/g,'extends Activity');
-    javaCode=/package\s+[\w.]+;/.test(raw)?raw.replace(/package\s+[\
+    javaCode=/package\s+[\w.]+;/.test(raw)?raw.replace(/package\s+[\w.]+;/,`package ${pkg};`):`package ${pkg};\n`+raw;
+  }else{
+    const startUrl=mode==='url'?cUrl:'file:///android_asset/index.html';
+    javaCode=`package ${pkg};
+import android.app.Activity;import android.content.*;import android.net.Uri;import android.os.Bundle;import android.provider.Settings;import android.webkit.*;
+public class MainActivity extends Activity{
+  private WebView wv;private String pending="";private ValueCallback<Uri[]> upCb;
+  @Override protected void onCreate(Bundle b){
+    super.onCreate(b);getWindow().setStatusBarColor(0xFF050814);
+    wv=new WebView(this);WebSettings s=wv.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);
+    wv.addJavascriptInterface(new Bridge(),"AndroidBridge");
+    wv.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView v,String u){if(!pending.isEmpty())wv.evaluateJavascript("if(window.onSharedText)onSharedText("+org.json.JSONObject.quote(pending)+");",null);}});
+    wv.setWebChromeClient(new WebChromeClient(){
+      @Override public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}
+      @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams p){if(upCb!=null)upCb.onReceiveValue(null);upCb=cb;try{startActivityForResult(p.createIntent(),101);}catch(Exception e){upCb=null;return false;}return true;}
+    });
+    setContentView(wv);handleShare(getIntent());wv.loadUrl("${startUrl.replace(/"/g,'')}");
+  }
+  @Override protected void onActivityResult(int req,int res,Intent d){super.onActivityResult(req,res,d);if(req==101&&upCb!=null){upCb.onReceiveValue(res==RESULT_OK&&d!=null&&d.getData()!=null?new Uri[]{d.getData()}:null);upCb=null;}}
+  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);handleShare(i);if(!pending.isEmpty())wv.evaluateJavascript("if(window.onSharedText)onSharedText("+org.json.JSONObject.quote(pending)+");",null);}
+  private void handleShare(Intent i){if(i!=null&&Intent.ACTION_SEND.equals(i.getAction())){String t=i.getStringExtra(Intent.EXTRA_TEXT);if(t!=null)pending=t;}}
+  public class Bridge{
+    @JavascriptInterface public String getShared(){String t=pending;pending="";return t;}
+    @JavascriptInterface public void copy(String t){ClipboardManager c=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(c!=null)c.setPrimaryClip(ClipData.newPlainText("${app}",t));}
+    @JavascriptInterface public void share(String t){Intent s=new Intent(Intent.ACTION_SEND);s.setType("text/plain");s.putExtra(Intent.EXTRA_TEXT,t);startActivity(Intent.createChooser(s,"Share"));}
+    @JavascriptInterface public void openSettings(String k){
+      try{
+        Intent i=new Intent(Settings.ACTION_SETTINGS);
+        if("allfiles".equals(k))i=new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName()));
+        else if("unknown".equals(k))i=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName()));
+        else if("keyboard".equals(k))i=new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS);
+        else if("launcher".equals(k))i=new Intent(Settings.ACTION_HOME_SETTINGS);
+        else if("overlay".equals(k))i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
+        else if("access".equals(k))i=new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        else if("notif".equals(k))i=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+        else if("wset".equals(k))i=new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,Uri.parse("package:"+getPackageName()));
+        startActivity(i);
+      }catch(Exception ignored){}
+    }
+  }
+}`;
+  }
 
-      
+  let htmlAsset=codes.html||SAMPLES.html;
+  if(mode==='python'){
+    const pyB64=b64(codes.python||SAMPLES.python);
+    htmlAsset=`<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#050814;color:#a7f3d0;font-family:monospace;padding:16px}button{background:#10b981;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;margin-bottom:10px}pre{background:#0f172a;padding:12px;border-radius:10px;white-space:pre-wrap}</style></head><body><h3>${app} (Python)</h3><button onclick="run()">Run Python</button><pre id="o">Loading Python...</pre><script src="https://cdn.jsdelivr.net/pyodide/v0.29.4/full/pyodide.js"><\/script><script>const code=decodeURIComponent(escape(atob("${pyB64}")));let py;async function run(){const o=document.getElementById('o');try{if(!py)py=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.29.4/full/'});let l='';py.setStdout({batched:s=>l+=s+'\\n'});await py.runPythonAsync(code);o.textContent=l||'Done';}catch(e){o.textContent=e;}}run();<\/script></body></html>`;
+  }
+
+  const pkgPath=pkg.replace(/\./g,'/');
+  const kbJava=`package ${pkg};\nimport android.inputmethodservice.InputMethodService;import android.view.*;import android.widget.*;\npublic class CustomKeyboardService extends InputMethodService{\n  @Override public View onCreateInputView(){\n    LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);l.setBackgroundColor(0xFF0F172A);l.setPadding(8,12,8,12);\n    String[] rows={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};\n    for(String r:rows){LinearLayout row=new LinearLayout(this);for(char c:r.toCharArray()){Button b=new Button(this);b.setText(String.valueOf(c));b.setLayoutParams(new LinearLayout.LayoutParams(0,110,1));b.setOnClickListener(v->getCurrentInputConnection().commitText(b.getText(),1));row.addView(b);}l.addView(row);}\n    LinearLayout bot=new LinearLayout(this);Button sp=new Button(this);sp.setText("SPACE");sp.setLayoutParams(new LinearLayout.LayoutParams(0,110,3));sp.setOnClickListener(v->getCurrentInputConnection().commitText(" ",1));Button bk=new Button(this);bk.setText("DEL");bk.setLayoutParams(new LinearLayout.LayoutParams(0,110,1));bk.setOnClickListener(v->getCurrentInputConnection().deleteSurroundingText(1,0));bot.addView(sp);bot.addView(bk);l.addView(bot);return l;\n  }\n}`;
+  const accJava=`package ${pkg};\nimport android.accessibilityservice.AccessibilityService;import android.view.accessibility.AccessibilityEvent;\npublic class AutoAccessService extends AccessibilityService{@Override public void onAccessibilityEvent(AccessibilityEvent e){}@Override public void onInterrupt(){}}`;
+  const nlJava=`package ${pkg};\nimport android.service.notification.NotificationListenerService;\npublic class NotifListenerService extends NotificationListenerService{}`;
+  const vpnJava=`package ${pkg};\nimport android.net.VpnService;\npublic class CustomVpnService extends VpnService{}`;
+  const admJava=`package ${pkg};\nimport android.app.admin.DeviceAdminReceiver;\npublic class MyAdminReceiver extends DeviceAdminReceiver{}`;
+
+  const iconStep=iconB64
+    ?`base64 -d << 'ICON_B64' > s/res/mipmap-xxhdpi/ic_launcher.png\n          ${iconB64.replace(/(.{76})/g,'$1\n          ')}\n          ICON_B64`
+    :`if [ -f icon-192.png ]; then cp icon-192.png s/res/mipmap-xxhdpi/ic_launcher.png; else python3 -c "import zlib,struct;w=h=64;r=b''.join(b'\\x00'+b'\\x38\\xbd\\xf8\\xff'*w for _ in range(h));c=lambda t,d:struct.pack('!I',len(d))+t+d+struct.pack('!I',zlib.crc32(t+d)&0xffffffff);open('s/res/mipmap-xxhdpi/ic_launcher.png','wb').write(b'\\x89PNG\\r\\n\\x1a\\n'+c(b'IHDR',struct.pack('!2I5B',w,h,8,6,0,0,0))+c(b'IDAT',zlib.compress(r))+c(b'IEND',b''))"; fi`;
+
+  const yml=`name: Build ${app} APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          JAR=$(find "$ANDROID_HOME/platforms" -maxdepth 2 -name "android.jar" | sort -V | tail -n 1)
+          BT=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          rm -rf s b && mkdir -p s/res/mipmap-xxhdpi s/res/layout s/res/xml s/assets s/src/${pkgPath} b/gen b/cls b/dex
+          echo "${b64(manifest)}" | base64 -d > s/AndroidManifest.xml
+          echo "${b64(javaCode)}" | base64 -d > s/src/${pkgPath}/MainActivity.java
+          echo "${b64(htmlAsset)}" | base64 -d > s/assets/index.html
+          echo "${b64(codes.xml||SAMPLES.xml)}" | base64 -d > s/res/layout/activity_main.xml
+          ${selPerms.has('keyboard')?`echo "${b64(kbJava)}" | base64 -d > s/src/${pkgPath}/CustomKeyboardService.java\n          echo "${b64('<input-method xmlns:android="http://schemas.android.com/apk/res/android"/>')}" | base64 -d > s/res/xml/method.xml`:''}
+          ${selPerms.has('access')?`echo "${b64(accJava)}" | base64 -d > s/src/${pkgPath}/AutoAccessService.java`:''}
+          ${selPerms.has('notif_listen')?`echo "${b64(nlJava)}" | base64 -d > s/src/${pkgPath}/NotifListenerService.java`:''}
+          ${selPerms.has('vpn')?`echo "${b64(vpnJava)}" | base64 -d > s/src/${pkgPath}/CustomVpnService.java`:''}
+          ${selPerms.has('dev_admin')?`echo "${b64(admJava)}" | base64 -d > s/src/${pkgPath}/MyAdminReceiver.java\n          echo "${b64('<device-admin xmlns:android="http://schemas.android.com/apk/res/android"><uses-policies><force-lock/></uses-policies></device-admin>')}" | base64 -d > s/res/xml/device_admin.xml`:''}
+          ${iconStep}
+          "$BT/aapt2" compile --dir s/res -o b/res.zip
+          "$BT/aapt2" link -I "$JAR" --manifest s/AndroidManifest.xml -A s/assets --min-sdk-version 24 --target-sdk-version 34 --java b/gen -o b/u.apk b/res.zip
+          javac -source 1.8 -target 1.8 -Xlint:-options -bootclasspath "$JAR" -d b/cls $(find b/gen s/src -name "*.java")
+          "$BT/d8" --release --min-api 24 --lib "$JAR" --output b/dex $(find b/cls -name "*.class")
+          (cd b/dex && zip -q -u ../u.apk *.dex)
+          "$BT/zipalign" -p -f 4 b/u.apk b/a.apk
+          keytool -genkeypair -noprompt -keystore b/k.jks -storepass android -keypass android -alias app -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=App"
+          "$BT/apksigner" sign --ks b/k.jks --ks-key-alias app --ks-pass pass:android --key-pass pass:android --min-sdk-version 24 --out "b/${app}.apk" b/a.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${app}-APK
+          path: b/*.apk
+      - continue-on-error: true
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: gh release create v1.0 --title "${app}" "b/${app}.apk" || gh release upload v1.0 "b/${app}.apk" --clobber`;
+  return {manifest,javaCode,yml,app};
+}
+
+function genAll(t){
+  codes[lang]=ed.value;const r=buildSources();
+  if(t==='yml'){outBox.value=r.yml;outName='build-apk.yml';}
+  else if(t==='manifest'){outBox.value=r.manifest;outName='AndroidManifest.xml';}
+  else{outBox.value=r.javaCode;outName='MainActivity.java';}
+  toast('Generated '+outName,'#38bdf8');
+}
+function dlOut(){if(!outBox.value)genAll('yml');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([outBox.value],{type:'text/plain'}));a.download=outName;a.click();toast('Downloaded '+outName);}
+
+function getGh(){
+  const u=document.getElementById('ghUser').value.trim(),rp=document.getElementById('ghRepo').value.trim(),tk=document.getElementById('ghTok').value.trim();
+  if(u)localStorage.setItem('cf_ghUser',u);if(rp)localStorage.setItem('cf_ghRepo',rp);
+  localStorage.setItem('cf_appName',document.getElementById('appName').value);localStorage.setItem('cf_pkgName',document.getElementById('pkgName').value);
+  localStorage.setItem('cf_cloudUrl',document.getElementById('cloudUrl').value);
+  return {u,rp,tk};
+}
+
+async function cloudBuild(){
+  codes[lang]=ed.value;const {u,rp,tk}=getGh();
+  if(!u||!rp||!tk)return toast('Enter Username, Repo & Token!','#ef4444');
+  const st=document.getElementById('ghStat');st.textContent='⏳ Pushing workflow to GitHub Cloud...';
+  try{
+    const {yml}=buildSources(),p='.github/workflows/build-apk.yml',api=`https://api.github.com/repos/${u}/${rp}/contents/${p}`;
+    let sha=null;const g=await fetch(api,{headers:{Authorization:'Bearer '+tk}});if(g.ok)sha=(await g.json()).sha;
+    const res=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({message:'Build APK via CodeForge Studio',content:b64(yml),sha:sha||undefined})});
+    if(!res.ok)throw new Error((await res.json()).message||'Request failed');
+    st.textContent='✅ Build triggered in GitHub Cloud! Wait 1-2 mins then open Releases.';toast('Cloud Build started! 🚀');
+  }catch(e){st.textContent='❌ Error: '+e.message;toast(e.message,'#ef4444');}
+}
+
+async function checkBuild(){
+  const {u,rp}=getGh();if(!u||!rp)return toast('Enter Username & Repo!','#ef4444');
+  const st=document.getElementById('ghStat'),r=await fetch(`https://api.github.com/repos/${u}/${rp}/actions/runs?per_page=1`);
+  const run=(await r.json()).workflow_runs?.[0];
+  st.textContent=run?`Latest Build: ${run.status} (${run.conclusion||'in progress...'})`:'No builds found yet.';
+}
+function openReleases(){const {u,rp}=getGh();if(!u||!rp)return toast('Enter Username & Repo!','#ef4444');window.open(`https://github.com/${u}/${rp}/releases`,'_blank');}
+
+async function cloudSave(){
+  codes[lang]=ed.value;const {u,rp,tk}=getGh(),nm=(document.getElementById('projName').value||'project').replace(/[^a-zA-Z0-9_-]/g,'-');
+  if(!u||!rp||!tk)return toast('Set GitHub Username, Repo & Token in APK Builder tab!','#ef4444');
+  const st=document.getElementById('cvStat');st.textContent='⏳ Saving project to Cloud...';
+  try{
+    const data=JSON.stringify({codes,perms:[...selPerms],appName:document.getElementById('appName').value,pkgName:document.getElementById('pkgName').value,updated:new Date().toISOString()});
+    const api=`https://api.github.com/repos/${u}/${rp}/contents/projects/${nm}.json`;
+    let sha=null;const g=await fetch(api,{headers:{Authorization:'Bearer '+tk}});if(g.ok)sha=(await g.json()).sha;
+    const res=await fetch(api,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({message:'Save project '+nm,content:b64(data),sha:sha||undefined})});
+    if(!res.ok)throw new Error((await res.json()).message||'Save failed');
+    st.textContent=`✅ Saved "${nm}.json" to GitHub Cloud (0 phone storage used)!`;toast('Saved to Cloud! ☁️');cloudList();
+  }catch(e){st.textContent='❌ '+e.message;toast(e.message,'#ef4444');}
+}
+
+async function cloudList(){
+  const {u,rp,tk}=getGh(),list=document.getElementById('cvList'),st=document.getElementById('cvStat');
+  if(!u||!rp)return toast('Set GitHub Username & Repo in APK Builder tab!','#ef4444');
+  st.textContent='⏳ Loading projects from Cloud...';list.innerHTML='';
+  try{
+    const hdr=tk?{Authorization:'Bearer '+tk}:{};
+    const r=await fetch(`https://api.github.com/repos/${u}/${rp}/contents/projects`,{headers:hdr});
+    if(r.status===404){st.textContent='No Cloud projects yet. Tap "Save to Cloud" above!';return;}
+    const items=(await r.json()).filter(x=>x.name.endsWith('.json'));
+    st.textContent=`Found ${items.length} project(s) stored in Cloud:`;
+    items.forEach(f=>{
+      const d=document.createElement('div');d.className='vitem';
+      d.innerHTML=`<div><b>${f.name.replace('.json','')}</b><small style="color:var(--mut);display:block;font-size:.7rem">${(f.size/1024).toFixed(1)} KB in Cloud</small></div><div class="row"><button class="btn btn-b" style="padding:5px 10px">Load</button><button class="btn btn-r" style="padding:5px 10px">Delete</button></div>`;
+      d.querySelector('.btn-b').onclick=async()=>{
+        const fr=await fetch(f.url,{headers:hdr}),fd=await fr.json(),obj=JSON.parse(fromB64(fd.content));
+        if(obj.codes)codes=obj.codes;if(obj.perms)selPerms=new Set(obj.perms);
+        if(obj.appName)document.getElementById('appName').value=obj.appName;if(obj.pkgName)document.getElementById('pkgName').value=obj.pkgName;
+        ed.value=codes[lang]||'';syncCode();runPreview();renderPerms();goTab(0);toast('Loaded from Cloud! ☁️');
+      };
+      d.querySelector('.btn-r').onclick=async()=>{
+        if(!tk)return toast('Token required to delete!','#ef4444');
+        await fetch(f.url,{method:'DELETE',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify({message:'Delete '+f.name,sha:f.sha})});
+        toast('Deleted from Cloud!');cloudList();
+      };
+      list.appendChild(d);
+    });
+  }catch(e){st.textContent='❌ '+e.message;}
+}
+
+ed.addEventListener('input',syncCode);
+ed.addEventListener('scroll',()=>gut.scrollTop=ed.scrollTop);
+ed.value=codes.html;syncCode();runPreview();renderCats();renderPerms();updateLogoUI();
+</script>
+</body>
+</html>
